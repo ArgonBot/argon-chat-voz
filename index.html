@@ -333,7 +333,6 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   transition: opacity 0.3s ease; max-width: 90%; text-align: center;
 }
 #aviso.visible { opacity: 1; }
-.markdown-robot pre code { white-space: pre-wrap; word-break: break-word; }
 </style>
 </head>
 <body>
@@ -471,6 +470,7 @@ let temporizadorEscritura = null;
 let avisoVocesMostrado = false;
 let enviando = false;
 let audioInteractuado = false;
+let temporizadorAviso = null;
 
 // ---------- Inicialización ----------
 function inicializar() {
@@ -683,7 +683,7 @@ function eliminarSesion(id) {
   if (sesionActivaId === id) {
     sesionActivaId = sesiones.length ? sesiones[0].id : null;
     if (sesionActivaId) { cargarSesionEnChat(sesionActivaId); try { localStorage.setItem(KEY_ACTIVA, sesionActivaId); } catch (e) { /* sin almacenamiento */ } }
-    else { chat.innerHTML = ''; mostrarBienvenida(); tituloSesion.textContent = 'Nueva sesión'; }
+    else { crearSesion(); }
   }
   guardarSesiones();
   renderListaSesiones();
@@ -1288,6 +1288,8 @@ async function obtenerRespuesta(mensaje, historial) {
 async function enviarMensaje(contenido) {
   const mensaje = (contenido || '').trim();
   if (!mensaje) return;
+  // Si no hay sesión activa (p. ej. tras eliminar todas), crear una automáticamente para que el mensaje se guarde
+  if (!sesionActivaId) crearSesion();
   // Serializar envíos: si ya hay uno en curso, ignorar el nuevo para evitar burbujas superpuestas
   if (enviando) return;
   enviando = true;
@@ -1408,9 +1410,11 @@ function mostrarEstado(estado) { setEstado(estado); }
 function mostrarAviso(msg, duracion = 4000) {
   const aviso = document.getElementById('aviso');
   if (!aviso) return;
+  // Cancelar el temporizador previo para no apilar ocultados
+  if (temporizadorAviso) clearTimeout(temporizadorAviso);
   aviso.textContent = msg;
   aviso.classList.add('visible');
-  setTimeout(() => { aviso.classList.remove('visible'); }, duracion);
+  temporizadorAviso = setTimeout(() => { aviso.classList.remove('visible'); }, duracion);
 }
 
 // ---------- Arranque ----------
