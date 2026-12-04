@@ -226,7 +226,7 @@ aside.sidebar {
 .remitente { font-size: 11px; font-weight: 700; opacity: 0.75; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
 .msg.usuario .remitente { color: rgba(255,255,255,0.8); }
 .msg.robot .remitente { color: var(--accent); }
-.hora { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+.hora { font-size: 11px; color: var(--text); margin-left: auto; }
 
 .transcripcion {
   align-self: flex-start; font-size: 13px; color: var(--text-muted);
@@ -239,10 +239,10 @@ aside.sidebar {
 
 /* ---------- Pie de entrada ---------- */
 footer {
-  height: 118px; background: var(--surface);
+  background: var(--surface);
   border-top: 1px solid var(--border);
-  display: flex; align-items: center; gap: 10px; padding: 12px 16px;
-  flex-shrink: 0; z-index: 40;
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px;
+  z-index: 40;
 }
 .entrada { flex: 1; display: flex; gap: 8px; align-items: flex-end; }
 textarea#texto {
@@ -369,7 +369,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   <div class="entrada">
     <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz">🎙️</button>
     <textarea id="texto" placeholder="Escribí su mensaje..." aria-label="Mensaje para ARGON" rows="1"></textarea>
-    <button id="btnEnviar" title="Enviar mensaje">Enviar</button>
+    <button id="btnEnviar" title="Enviar mensaje" aria-label="Enviar mensaje" type="button">Enviar</button>
   </div>
   <div class="controles-tts">
     <label class="switch">
@@ -700,9 +700,23 @@ function escaparHTML(str) {
   return div.innerHTML;
 }
 
+function sanitizarHTML(htmlStr) {
+  const div = document.createElement('div');
+  div.innerHTML = htmlStr;
+  div.querySelectorAll('script').forEach((n) => n.remove());
+  div.querySelectorAll('[*]').forEach((n) => {
+    for (let i = n.attributes.length - 1; i >= 0; i--) {
+      const attr = n.attributes[i];
+      if (attr.name.startsWith('on') || attr.name === 'style') n.removeAttribute(attr.name);
+      if ((attr.name === 'href' || attr.name === 'src') && /^(javascript:|data:)/i.test(attr.value || '')) n.removeAttribute(attr.name);
+    }
+  });
+  return div.innerHTML;
+}
+
 function formatearRobot(textoMsg) {
-  if (typeof marked === 'undefined') return textoMsg;
-  try { return marked.parse(textoMsg); } catch (e) { return textoMsg; }
+  if (typeof marked === 'undefined') return escaparHTML(textoMsg);
+  try { return sanitizarHTML(marked.parse(textoMsg)); } catch (e) { return escaparHTML(textoMsg); }
 }
 
 function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {
@@ -880,6 +894,7 @@ function detenerReconocimiento() {
 // ---------- TTS (salida por voz) ----------
 function configurarVozTTS() {
   if (!window.speechSynthesis) return;
+  let intentos = 0;
   const cargarVoces = () => {
     const voces = window.speechSynthesis.getVoices();
     const espanolas = voces.filter(v => v.lang.startsWith('es'));
@@ -892,6 +907,14 @@ function configurarVozTTS() {
     }
     if (!elegida && espanolas.length) elegida = espanolas[0];
     configuracion.voz = elegida;
+    // Si aún no hay voces, reintentar con polling (el navegador las carga de forma asíncrona)
+    if (!configuracion.voz && intentos < 20) {
+      intentos++;
+      setTimeout(cargarVoces, 100);
+    } else if (!configuracion.voz) {
+      // No hay voces en español disponibles: avisar de forma visible
+      mostrarAviso('No hay voces en español disponibles en este navegador. Las respuestas se leerán con la voz por defecto del sistema.');
+    }
   };
   cargarVoces();
   if (window.speechSynthesis.onvoiceschanged !== undefined) {
@@ -900,12 +923,16 @@ function configurarVozTTS() {
 }
 
 function seleccionarVoz(utterance) {
-  if (!configuracion.voz) return;
-  utterance.voice = configuracion.voz;
-  utterance.lang = configuracion.voz.lang || 'es-AR';
   utterance.rate = configuracion.velocidad;
   utterance.volume = configuracion.volumen;
   utterance.pitch = 1;
+  if (configuracion.voz) {
+    utterance.voice = configuracion.voz;
+    utterance.lang = configuracion.voz.lang || 'es-AR';
+  } else {
+    // Fallback: voz por defecto del sistema en español
+    utterance.lang = 'es-AR';
+  }
 }
 
 function encolarTTS(textoMsg) {
@@ -1034,7 +1061,9 @@ function respuestaSimulada(mensaje) {
 // asegurar que el servidor permita fetch a api.openai.com (CORS desde el navegador).
 // Si usa Anthropic, reemplace el cuerpo de respuestaIAReal por el endpoint de Anthropic.
 async function respuestaIAReal(mensaje, historial) {
-  const API_KEY = 'TU_API_KEY_AQUI'; // <-- pegue su key de OpenAI aqu\u00ed
+  // No almacenar claves de API en el frontend. Configure la clave mediante
+  // variable de entorno o proxy del servidor antes de activar esta ruta.
+  const API_KEY = '';
   const SYSTEM_PROMPT = `Eres ARGON, el mayordomo digital del se\u00f1or. Habla en espa\u00f1ol neutro, formal, de usted.
 Usa 'se\u00f1or' solo de vez en cuando (m\u00e1ximo una vez por respuesta, a menudo cero).
 Responde siempre en 1 a 3 oraciones, sin listas, sin markdown, sin emojis, sin URLs, sin rutas, sin comandos y sin c\u00f3digo.
@@ -1125,8 +1154,10 @@ async function enviarMensaje(contenido) {
     escribirProgreso(cuerpo, respuesta, 22, () => {
       // Renderizar markdown al terminar la escritura progresiva
       cuerpo.innerHTML = formatearRobot(respuesta);
+      burbujaEscribiendo.className = 'msg robot';
       resaltarCodigo(burbujaEscribiendo);
       ultimaRespuestaRobot = respuesta;
+      guardarMensaje('robot', respuesta);
       // Si no hay nada que hablar o no hay TTS, dejar el estado inactivo
       if (configuracion.autoplay && respuesta && respuesta.trim() && window.speechSynthesis) {
         hablarTexto(respuesta);
@@ -1134,9 +1165,6 @@ async function enviarMensaje(contenido) {
         setEstado('inactivo');
       }
     });
-    burbujaEscribiendo.className = 'msg robot';
-    resaltarCodigo(burbujaEscribiendo);
-    guardarMensaje('robot', respuesta);
   } catch (e) {
     burbujaEscribiendo.remove();
     agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.');

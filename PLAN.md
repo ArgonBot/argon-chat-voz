@@ -13,9 +13,10 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 7. Corregir defectos de la revisión 6: bienvenida oculta al agregar primer mensaje real y al cargar sesión con mensajes, controles TTS sincronizados con localStorage al iniciar, estado 'inactivo' garantizado cuando TTS no arranca, `aria-label` sin entidades HTML (incl. "Conversación"), texto de usuario sin markdown (literal), botón Enviar deshabilitado mientras el textarea esté vacío.
 8. Corregir defectos de la revisión 7: nombre de sesión se actualiza al primer mensaje (string real sin entidad HTML), `actualizarEstadoEnviar()` se llama tras vaciar el textarea, `ultimaRespuestaRobot` se guarda en bienvenida y respuestas de ARGON (Repetir funciona siempre), CSS para `.msg.escribir` y `.cursor` (indicador de escritura visible), entidades HTML limpiadas del contenido, `<label for>` asociado a rangos velocidad/volumen, `aria-label` en botones de icono y `btnHablar` actualiza su `aria-label` al escuchar/dejar de escuchar, API real evita duplicar el último mensaje del usuario.
 9. Corregir defectos de la revisión 8: `formatearRobot` con try/catch y fallback a texto plano si marked falla (sin errores de consola), hora y datos de localStorage escapados con `escaparHTML` antes de `innerHTML` (sin XSS), contraste de `.hora` subido (quitar `opacity: 0.7`), entidades HTML residuales reemplazadas por caracteres literales, `textarea` se llena con la transcripción por voz al finalizar el reconocimiento, `btnHablar` se deshabilita si el navegador no tiene SpeechRecognition.
-10. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado.
-11. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
-12. Verificar que la URL cargue y responder al señor.
+10. Corregir defectos de la revisión 9: contraste de `.hora` >= 4.5:1 usando `var(--text)` en ambos temas, `configurarVozTTS` reintenta cargar voces con polling y avisa si no hay voces en español, `seleccionarVoz` aplica lang/velocidad/volumen incluso con voz por defecto, `sanitizarHTML` limpia scripts y atributos on* del markdown de ARGON (sin XSS), footer sin altura fija para que el textarea crezca, clave de API removida del frontend (placeholder vacío), `burbujaEscribiendo` deja el estilo "escribiendo" solo al completar la escritura progresiva, `btnEnviar` con `aria-label` y `type="button"`.
+11. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado.
+12. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
+13. Verificar que la URL cargue y responder al señor.
 
 ## Criterios de aceptación (verificables)
 - `index.html` existe en `~/trabajo/argon-chat-voz` y es HTML válido.
