@@ -750,6 +750,7 @@ function sanitizarHTML(htmlStr) {
       const attr = n.attributes[i];
       if (attr.name.startsWith('on') || attr.name === 'style') n.removeAttribute(attr.name);
       if ((attr.name === 'href' || attr.name === 'src') && /^(javascript:|data:)/i.test(attr.value || '')) n.removeAttribute(attr.name);
+      if (attr.name === 'target' && attr.value === '_blank') n.setAttribute('rel', 'noopener noreferrer');
     }
   });
   return div.innerHTML;
@@ -796,14 +797,25 @@ function agregarMensajeUsuario(textoMsg, guardar = true, hora = null, scroll = t
 
 function agregarMensajeRobot(textoPlano, guardar = true, hora = null, scroll = true) {
   const div = document.createElement('div');
-  div.className = 'msg robot';
+  // Se encarga de formatear, resaltar código, guardar, hacer scroll y (si corresponde) hablar o poner inactivo
+  return aplicarRespuestaRobot(div, textoPlano, { hora, scroll, guardar });
+}
+
+function aplicarRespuestaRobot(div, textoPlano, { hora = null, scroll = true, guardar = true, hablar = false } = {}) {
   div.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + escaparHTML(hora || nuevaHora()) + '</span></div>' + formatearRobot(textoPlano);
-  chat.appendChild(div);
+  div.className = 'msg robot';
   resaltarCodigo(div);
   ocultarBienvenida();
   ultimaRespuestaRobot = textoPlano;
   if (guardar) guardarMensaje('robot', textoPlano);
   if (scroll) scrollAlFinal();
+  if (hablar) {
+    if (configuracion.autoplay && textoPlano && textoPlano.trim() && window.speechSynthesis) {
+      hablarTexto(textoPlano);
+    } else {
+      setEstado('inactivo');
+    }
+  }
   return div;
 }
 
@@ -1237,7 +1249,12 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
         stream: true,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
-          ...historial.slice(-10).filter((m, i, arr) => !(i === arr.length - 1 && m.rol === 'usuario')).map(m => ({ role: m.rol === 'robot' ? 'assistant' : 'user', content: m.texto })),
+          // Últimos 10 mensajes; excluye el último si es del usuario (se envía por separado como mensaje actual)
+          ...(function () {
+            const recientes = historial.slice(-10);
+            return recientes.filter((m, i) => !(i === recientes.length - 1 && m.rol === 'usuario'))
+              .map(m => ({ role: m.rol === 'robot' ? 'assistant' : 'user', content: m.texto }));
+          })(),
           { role: 'user', content: mensaje }
         ]
       }),
@@ -1247,26 +1264,42 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
 
     if (!resp.ok) throw new Error('OpenAI respondió ' + resp.status);
 
-    let texto = '';
+    let buffer = '';
+    const fragmentos = [];
     const reader = resp.body.getReader();
     const dec = new TextDecoder();
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      const chunk = dec.decode(value, { stream: true });
-      // Parsear eventos SSE tipo: data: {...}
-      for (const linea of chunk.split('\n')) {
+      buffer += dec.decode(value, { stream: true });
+      // Procesar líneas completas (SSE: cada evento termina en \n); se guarda lo incompleto en buffer
+      let indice;
+      while ((indice = buffer.indexOf('\n')) !== -1) {
+        const linea = buffer.slice(0, indice);
+        buffer = buffer.slice(indice + 1);
         if (!linea.startsWith('data: ')) continue;
         const payload = linea.slice(6);
         if (payload === '[DONE]') continue;
         try {
           const obj = JSON.parse(payload);
           const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
-          if (delta && delta.content) texto += delta.content;
+          if (delta && delta.content) fragmentos.push(delta.content);
         } catch (e) { /* ignorar fragmentos malformados */ }
       }
     }
-    return texto.trim() || respuestaSimulada(mensaje);
+    // Procesar lo que quede en el buffer (última línea sin \n)
+    if (buffer.trim() && buffer.startsWith('data: ')) {
+      const payload = buffer.slice(6);
+      if (payload !== '[DONE]') {
+        try {
+          const obj = JSON.parse(payload);
+          const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
+          if (delta && delta.content) fragmentos.push(delta.content);
+        } catch (e) { /* ignorar fragmentos malformados */ }
+      }
+    }
+    const texto = fragmentos.join('').trim();
+    return texto || respuestaSimulada(mensaje);
   } catch (e) {
     // Si la API falla o se agota el tiempo, se cae al simulador para que la página siga funcionando
     return respuestaSimulada(mensaje);
@@ -1325,18 +1358,7 @@ async function enviarMensaje(contenido) {
       escribirProgreso(cuerpo, respuesta, 22, () => {
         try {
           // Renderizar markdown al terminar la escritura progresiva
-          cuerpo.innerHTML = formatearRobot(respuesta);
-          burbujaEscribiendo.className = 'msg robot';
-          resaltarCodigo(burbujaEscribiendo);
-          scrollAlFinal();
-          ultimaRespuestaRobot = respuesta;
-          guardarMensaje('robot', respuesta);
-          // Si no hay nada que hablar o no hay TTS, dejar el estado inactivo
-          if (configuracion.autoplay && respuesta && respuesta.trim() && window.speechSynthesis) {
-            hablarTexto(respuesta);
-          } else {
-            setEstado('inactivo');
-          }
+          aplicarRespuestaRobot(burbujaEscribiendo, respuesta, { hablar: true });
         } finally {
           // Garantizar que el Promise se resuelva aunque falle el renderizado,
           // para que el finally de enviarMensaje siempre restablezca enviando = false
