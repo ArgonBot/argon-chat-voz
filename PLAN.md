@@ -7,7 +7,7 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 1. Escribir `index.html` (HTML semántico + CSS embebido + JS embebido).
 2. Verificar sintaxis/estructura del archivo localmente (node + servir con curl).
 3. Revisar cada requisito: reconocimiento de voz con errores, transcripción en tiempo real, TTS con queue y controles, historial en localStorage, dark mode, accesibilidad, responsive.
-4. Corregir defectos de la revisión independiente: ID duplicado `estado`, fallback de idioma es-AR → es-ES, uso reducido de "señor", `prefers-color-scheme`, `:focus-visible`, highlight.js por tema, marked.js versión fija, bloque API real con streaming SSE.
+4. Corregir defectos de la revisión 2: `*/` huérfano (SyntaxError), `obtenerRespuesta` duplicado, entidades HTML en respuestas del simulador, bienvenida no reproducida/oculta, orden de inicialización TTS, fallback de idioma en `not-allowed`, estado "pensando" congelado sin TTS, `horaHablada` incorrecto, accesibilidad TTS (role/aria-checked/aria-valuenow).
 5. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado.
 6. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
 7. Verificar que la URL cargue y responder al señor.

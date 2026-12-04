@@ -212,7 +212,7 @@ aside.sidebar {
 .msg.robot code { background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; color: var(--text); }
 .msg.robot pre { margin: 8px 0 0; border-radius: 8px; overflow: auto; }
 .msg.robot pre code { display: block; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
-.msg.sistema { align-self: center; font-size: 12px; color: var(--text-muted); background: transparent; padding: 4px 0; max-width: 100%; text-align: center; }
+.msg.sistema { align-self: center; font-size: 12px; color: var(--text-muted); background: transparent; padding: 4px 0; max-width: 100%; text-align: center; display: none; }
 .avatar {
   width: 26px; height: 26px; border-radius: 50%; display: inline-flex;
   align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
@@ -363,15 +363,15 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   </div>
   <div class="controles-tts">
     <label class="switch">
-      <input type="checkbox" id="switchAutoplay" checked>
+      <input type="checkbox" id="switchAutoplay" checked role="switch" aria-checked="true">
       <span class="palanca"></span>
     </label>
-    <span class="switch-label" for="switchAutoplay">Reproducir respuestas autom&aacute;ticamente</span>
-    <button id="btnRepetir" class="btn-icon" title="Repetir &uacute;ltima respuesta" aria-label="Repetir &uacute;ltima respuesta de ARGON">&#x1F501;</button>
+    <span class="switch-label" for="switchAutoplay">Reproducir respuestas automáticamente</span>
+    <button id="btnRepetir" class="btn-icon" title="Repetir última respuesta" aria-label="Repetir última respuesta de ARGON">&#x1F501;</button>
     <label style="font-size:12.5px;color:var(--text-muted);margin-right:4px;">Velocidad</label>
-    <input type="range" id="rangeVelocidad" min="0.5" max="2.0" step="0.1" value="1.0">
+    <input type="range" id="rangeVelocidad" min="0.5" max="2.0" step="0.1" value="1.0" aria-valuenow="1.0" aria-valuemin="0.5" aria-valuemax="2.0">
     <label style="font-size:12.5px;color:var(--text-muted);margin-left:8px;margin-right:4px;">Volumen</label>
-    <input type="range" id="rangeVolumen" min="0" max="1" step="0.05" value="1">
+    <input type="range" id="rangeVolumen" min="0" max="1" step="0.05" value="1" aria-valuenow="1" aria-valuemin="0" aria-valuemax="1">
   </div>
 </footer>
 
@@ -446,9 +446,9 @@ let temporizadorEscritura = null;
 function inicializar() {
   aplicarTema(configuracion.tema);
   cargarSesiones();
-  reproducirBienvenida();
   configurarEventos();
   configurarVozTTS();
+  reproducirBienvenida();
 }
 
 function aplicarTema(tema) {
@@ -505,14 +505,17 @@ function configurarEventos() {
   // TTS
   switchAutoplay.addEventListener('change', () => {
     configuracion.autoplay = switchAutoplay.checked;
+    switchAutoplay.setAttribute('aria-checked', switchAutoplay.checked);
     localStorage.setItem(KEY_TTS_AUTO, configuracion.autoplay);
   });
   rangeVelocidad.addEventListener('input', () => {
     configuracion.velocidad = parseFloat(rangeVelocidad.value);
+    rangeVelocidad.setAttribute('aria-valuenow', rangeVelocidad.value);
     localStorage.setItem(KEY_TTS_RATE, configuracion.velocidad);
   });
   rangeVolumen.addEventListener('input', () => {
     configuracion.volumen = parseFloat(rangeVolumen.value);
+    rangeVolumen.setAttribute('aria-valuenow', rangeVolumen.value);
     localStorage.setItem(KEY_TTS_VOL, configuracion.volumen);
   });
   btnRepetir.addEventListener('click', () => {
@@ -555,7 +558,7 @@ function cargarSesiones() {
 
 function crearSesion() {
   const id = 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-  const sesion = { id, creada: Date.now(), nombre: 'Nueva sesi&oacute;n', mensajes: [] };
+  const sesion = { id, creada: Date.now(), nombre: 'Nueva sesión', mensajes: [] };
   sesiones.unshift(sesion);
   sesionActivaId = id;
   guardarSesiones();
@@ -613,7 +616,7 @@ function eliminarSesion(id) {
   if (sesionActivaId === id) {
     sesionActivaId = sesiones.length ? sesiones[0].id : null;
     if (sesionActivaId) { cargarSesionEnChat(sesionActivaId); localStorage.setItem(KEY_ACTIVA, sesionActivaId); }
-    else { chat.innerHTML = ''; mostrarBienvenida(); tituloSesion.textContent = 'Nueva sesi&oacute;n'; }
+    else { chat.innerHTML = ''; mostrarBienvenida(); tituloSesion.textContent = 'Nueva sesión'; }
   }
   guardarSesiones();
   renderListaSesiones();
@@ -629,11 +632,17 @@ function cargarSesionEnChat(id) {
     else agregarMensajeRobot(m.texto, false, m.hora);
   });
   scrollAlFinal();
+  // Bienvenida solo si la sesión está vacía
+  if (sesion.mensajes.length === 0) {
+    mensajeBienvenida.textContent = 'Buenos días. Soy ARGON, su mayordomo digital. ¿En qué puedo servirle hoy?';
+    mensajeBienvenida.style.display = 'block';
+    if (configuracion.autoplay) hablarTexto(mensajeBienvenida.textContent);
+  }
 }
 
 function nombreDeSesion(texto) {
   const t = texto.trim().slice(0, 40);
-  return t || 'Nueva sesi&oacute;n';
+  return t || 'Nueva sesión';
 }
 
 function guardarMensaje(rol, textoMsg) {
@@ -700,7 +709,7 @@ function resaltarCodigo(contenedor) {
 
 // ---------- Bienvenida ----------
 function mostrarBienvenida() {
-  const bienvenida = 'Buenos d&iacute;as. Soy ARGON, su mayordomo digital. &iquest;En qu&eacute; puedo servirle hoy?';
+  const bienvenida = 'Buenos días. Soy ARGON, su mayordomo digital. ¿En qué puedo servirle hoy?';
   mensajeBienvenida.textContent = bienvenida;
   mensajeBienvenida.style.display = 'block';
   if (configuracion.autoplay) hablarTexto(bienvenida);
@@ -783,20 +792,20 @@ function iniciarReconocimientoConIdioma(lang) {
     reconocimiento = null;
     setEstado('inactivo');
 
-    // Fallback de idioma: es-AR -> es-ES si el sistema no tiene es-AR
-    if (lang === 'es-AR' && (e.error === 'language-not-supported' || e.error === 'not-allowed')) {
+    // Fallback de idioma: es-AR -> es-ES solo si el idioma no es soportado
+    if (lang === 'es-AR' && e.error === 'language-not-supported') {
       setTimeout(() => iniciarReconocimientoConIdioma('es-ES'), 100);
       return;
     }
 
     let msg = 'No se pudo reconocer la voz.';
     switch (e.error) {
-      case 'no-microphone': msg = 'No se detect&oacute; ning&uacute;n micr&oacute;fono conectado.'; break;
+      case 'no-microphone': msg = 'No se detectó ningún micrófono conectado.'; break;
       case 'network': msg = 'Error de red en el reconocimiento de voz.'; break;
-      case 'no-match': msg = 'No se entendi&oacute; lo que dijo. Intente de nuevo.'; break;
-      case 'service-not-allowed': msg = 'El servicio de reconocimiento no est&aacute; permitido.'; break;
-      case 'audio-capture': msg = 'No se pudo capturar el audio del micr&oacute;fono.'; break;
-      case 'not-allowed': msg = 'Permiso del micr&oacute;fono denegado.'; break;
+      case 'no-match': msg = 'No se entendió lo que dijo. Intente de nuevo.'; break;
+      case 'service-not-allowed': msg = 'El servicio de reconocimiento no está permitido.'; break;
+      case 'audio-capture': msg = 'No se pudo capturar el audio del micrófono.'; break;
+      case 'not-allowed': msg = 'Permiso del micrófono denegado.'; break;
     }
     setTimeout(() => alert(msg), 50);
   };
@@ -805,11 +814,6 @@ function iniciarReconocimientoConIdioma(lang) {
     escuchando = false;
     btnHablar.classList.remove('activo');
     setEstado('inactivo');
-    // Fallback de idioma al iniciar
-    if (lang === 'es-AR') {
-      setTimeout(() => iniciarReconocimientoConIdioma('es-ES'), 100);
-      return;
-    }
     alert('No se pudo iniciar el reconocimiento de voz.');
   }
 }
@@ -902,16 +906,16 @@ function silenciarTTS() {
 // ---------- Simulador de ARGON (demo sin API) ----------
 const RESPUESTAS_ARGON = {
   saludo: [
-    'Buenos d&iacute;as. Soy ARGON, su mayordomo digital. &iquest;En qu&eacute; puedo servirle hoy?',
-    'Buenas tardes. Quedo a su disposici&oacute;n para lo que necesite.',
-    'Buenas noches, se&ntilde;or. &iquest;Desea algo antes de retirarse?'
+    'Buenos días. Soy ARGON, su mayordomo digital. ¿En qué puedo servirle hoy?',
+    'Buenas tardes. Quedo a su disposición para lo que necesite.',
+    'Buenas noches, señor. ¿Desea algo antes de retirarse?'
   ],
   quien: [
-    'Soy ARGON, su mayordomo digital. Estoy aqu&iacute; para atenderle por voz o por escrito.',
-    'Soy ARGON. Mi &uacute;nico cometido es servirle con cortesía y eficiencia.'
+    'Soy ARGON, su mayordomo digital. Estoy aquí para atenderle por voz o por escrito.',
+    'Soy ARGON. Mi único cometido es servirle con cortesía y eficiencia.'
   ],
   bien: [
-    'Muy bien, gracias por preguntar. &iquest;Y usted, c&oacute;mo est&aacute?',
+    'Muy bien, gracias por preguntar. ¿Y usted, cómo está?',
     'Todo en orden. Quedo atento a sus indicaciones.'
   ],
   hora: [
@@ -919,21 +923,21 @@ const RESPUESTAS_ARGON = {
     'Marca el reloj las {hora}.'
   ],
   ayuda: [
-    'Puedo conversar con usted, responder dudas y hablar por voz. Dígame qu&eacute; necesita.',
-    'Estoy a su servicio. S&oacute;lo tiene que decírmelo.'
+    'Puedo conversar con usted, responder dudas y hablar por voz. Dígame qué necesita.',
+    'Estoy a su servicio. Sólo tiene que decírmelo.'
   ],
   gracias: [
     'A usted. Quedo atento a lo que necesite.',
     'Es un placer servirle.'
   ],
   adios: [
-    'Que tenga un buen d&iacute;a, se&ntilde;or. Quedo a su servicio.',
+    'Que tenga un buen día, señor. Quedo a su servicio.',
     'Hasta entonces. Quedo atento.'
   ],
   default: [
     'Entendido. Lo atiendo de inmediato.',
     'Recibido. Quedo a la espera de sus instrucciones.',
-    'Bien. ¿Hay algo m&aacute;s en lo que pueda ayudarle?'
+    'Bien. ¿Hay algo más en lo que pueda ayudarle?'
   ]
 };
 
@@ -941,10 +945,16 @@ function horaHablada() {
   const ahora = new Date();
   let h = ahora.getHours();
   const m = ahora.getMinutes();
-  const periodo = h < 12 ? 'de la mañana' : h < 20 ? 'de la tarde' : 'de la noche';
-  if (h > 12) h -= 12;
+  let hHablada = h;
+  let periodo;
+  if (h === 0) { hHablada = 12; periodo = 'de la madrugada'; }
+  else if (h === 12) { hHablada = 12; periodo = 'del mediodía'; }
+  else {
+    if (h > 12) hHablada = h - 12;
+    periodo = h < 12 ? 'de la mañana' : h < 20 ? 'de la tarde' : 'de la noche';
+  }
   const min = m === 0 ? 'en punto' : m < 10 ? 'y ' + m : 'y ' + m;
-  return h + ' ' + min + ' ' + periodo;
+  return hHablada + ' ' + min + ' ' + periodo;
 }
 
 function respuestaSimulada(mensaje) {
@@ -1027,12 +1037,6 @@ async function obtenerRespuesta(mensaje, historial) {
   //   return await respuestaIAReal(mensaje, historial);
   return respuestaSimulada(mensaje);
 }
-*/
-
-async function obtenerRespuesta(mensaje, historial) {
-  // Demo: simulador coherente. Para API real, descomente respuestaIAReal() arriba y llámela aquí.
-  return respuestaSimulada(mensaje);
-}
 
 // ---------- Envío de mensaje ----------
 async function enviarMensaje(contenido) {
@@ -1061,16 +1065,19 @@ async function enviarMensaje(contenido) {
     burbujaEscribiendo.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + nuevaHora() + '</span></div><div class="cuerpo cuerpo-escribiendo"></div>';
     const cuerpo = burbujaEscribiendo.querySelector('.cuerpo-escribiendo');
     escribirProgreso(cuerpo, respuesta, 22, () => {
-      // TTS al completar
-      if (configuracion.autoplay) hablarTexto(respuesta);
       ultimaRespuestaRobot = respuesta;
+      if (configuracion.autoplay) {
+        hablarTexto(respuesta);
+      } else {
+        setEstado('inactivo');
+      }
     });
     burbujaEscribiendo.className = 'msg robot';
     resaltarCodigo(burbujaEscribiendo);
     guardarMensaje('robot', respuesta);
   } catch (e) {
     burbujaEscribiendo.remove();
-    agregarMensajeRobot('Disculpe, se&ntilde;or, no pude procesar su solicitud. Intente de nuevo.');
+    agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.');
     setEstado('inactivo');
   }
 }
