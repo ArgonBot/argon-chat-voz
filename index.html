@@ -226,7 +226,7 @@ aside.sidebar {
 .remitente { font-size: 11px; font-weight: 700; opacity: 0.75; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
 .msg.usuario .remitente { color: rgba(255,255,255,0.8); }
 .msg.robot .remitente { color: var(--accent); }
-.hora { font-size: 11px; color: var(--text-muted); opacity: 0.7; margin-left: auto; }
+.hora { font-size: 11px; color: var(--text-muted); margin-left: auto; }
 
 .transcripcion {
   align-self: flex-start; font-size: 13px; color: var(--text-muted);
@@ -334,8 +334,8 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
       <div class="titulo-app">ARGON</div>
       <div class="subtitulo">Chat por voz · mayordomo digital</div>
     </div>
-    <button class="btn-icon btn-historial" id="btnHistorial" title="Historial de sesiones" aria-label="Historial de sesiones">&#9776;</button>
-    <button class="btn-icon btn-toggle-tema" id="btnTema" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro">&#9728;</button>
+    <button class="btn-icon btn-historial" id="btnHistorial" title="Historial de sesiones" aria-label="Historial de sesiones">☰</button>
+    <button class="btn-icon btn-toggle-tema" id="btnTema" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro">☉</button>
   </div>
   <div class="estado" id="estadoHeader">Inactivo</div>
 </header>
@@ -346,7 +346,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <h2>Sesiones</h2>
-      <button class="btn-nueva-sesion" id="btnNuevaSesion" title="Nueva sesión" aria-label="Nueva sesión">&#10003;</button>
+      <button class="btn-nueva-sesion" id="btnNuevaSesion" title="Nueva sesión" aria-label="Nueva sesión">✓</button>
     </div>
     <div class="lista-sesiones" id="listaSesiones">
       <div class="sesion-vacia">Sin sesiones previas</div>
@@ -367,7 +367,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 
 <footer>
   <div class="entrada">
-    <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz">&#128267;</button>
+    <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz">🎙️</button>
     <textarea id="texto" placeholder="Escribí su mensaje..." aria-label="Mensaje para ARGON" rows="1"></textarea>
     <button id="btnEnviar" title="Enviar mensaje">Enviar</button>
   </div>
@@ -377,7 +377,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
       <span class="palanca"></span>
     </label>
     <span class="switch-label" for="switchAutoplay">Reproducir respuestas automáticamente</span>
-    <button id="btnRepetir" class="btn-icon" title="Repetir última respuesta" aria-label="Repetir última respuesta de ARGON">&#x1F501;</button>
+    <button id="btnRepetir" class="btn-icon" title="Repetir última respuesta" aria-label="Repetir última respuesta de ARGON">🔁</button>
     <label for="rangeVelocidad" style="font-size:12.5px;color:var(--text-muted);margin-right:4px;">Velocidad</label>
     <input type="range" id="rangeVelocidad" min="0.5" max="2.0" step="0.1" value="1.0" aria-valuenow="1.0" aria-valuemin="0.5" aria-valuemax="2.0">
     <label for="rangeVolumen" style="font-size:12.5px;color:var(--text-muted);margin-left:8px;margin-right:4px;">Volumen</label>
@@ -389,7 +389,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/index.min.js"></script>
 <script>
 /* ========================================================================
-   ARGON — Chat por voz (voice-to-voice con transcripci&oacute;n)
+   ARGON — Chat por voz (voice-to-voice con transcripción)
    ========================================================================
    Personalidad de ARGON (system prompt interno, guía el simulador y la API real):
    "Eres ARGON, el mayordomo digital del señor. Habla en español neutro,
@@ -460,6 +460,10 @@ function inicializar() {
   configurarVozTTS();
   reproducirBienvenida();
   actualizarEstadoEnviar();
+  if (!tieneReconocimiento()) {
+    btnHablar.disabled = true;
+    btnHablar.setAttribute('aria-label', 'Reconocimiento de voz no disponible');
+  }
 }
 
 function aplicarTema(tema) {
@@ -613,7 +617,7 @@ function renderListaSesiones() {
     const div = document.createElement('div');
     div.className = 'sesion' + (s.id === sesionActivaId ? ' activa' : '');
     div.innerHTML = '<div class="punto"></div><span>' + escaparHTML(s.nombre) + '</span>' +
-      '<button class="sesion-btn-eliminar" title="Eliminar sesión" aria-label="Eliminar sesión ' + escaparHTML(s.nombre) + '">&times;</button>';
+      '<button class="sesion-btn-eliminar" title="Eliminar sesión" aria-label="Eliminar sesión ' + escaparHTML(s.nombre) + '">×</button>';
     div.addEventListener('click', (e) => {
       if (e.target.closest('.sesion-btn-eliminar')) return;
       seleccionarSesion(s.id);
@@ -697,8 +701,8 @@ function escaparHTML(str) {
 }
 
 function formatearRobot(textoMsg) {
-  // marked renderiza el markdown de forma segura (escapa HTML peligroso por sí mismo).
-  return marked.parse(textoMsg);
+  if (typeof marked === 'undefined') return textoMsg;
+  try { return marked.parse(textoMsg); } catch (e) { return textoMsg; }
 }
 
 function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {
@@ -707,7 +711,7 @@ function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {
   // El texto del usuario se muestra literal (no markdown): escapa y usa textContent.
   const cuerpo = document.createElement('div');
   cuerpo.textContent = textoMsg;
-  div.innerHTML = '<div class="remitente"><span class="avatar">U</span><span>Usted</span><span class="hora">' + (hora || nuevaHora()) + '</span></div>';
+  div.innerHTML = '<div class="remitente"><span class="avatar">U</span><span>Usted</span><span class="hora">' + escaparHTML(hora || nuevaHora()) + '</span></div>';
   div.appendChild(cuerpo);
   ocultarBienvenida();
   chat.appendChild(div);
@@ -719,7 +723,7 @@ function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {
 function agregarMensajeRobot(textoPlano, guardar = true, hora = null) {
   const div = document.createElement('div');
   div.className = 'msg robot';
-  div.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + (hora || nuevaHora()) + '</span></div>' + formatearRobot(textoPlano);
+  div.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + escaparHTML(hora || nuevaHora()) + '</span></div>' + formatearRobot(textoPlano);
   chat.appendChild(div);
   resaltarCodigo(div);
   ocultarBienvenida();
@@ -791,7 +795,7 @@ function iniciarReconocimientoConIdioma(lang) {
   btnHablar.title = 'Detener';
   btnHablar.setAttribute('aria-label', 'Detener reconocimiento de voz');
   transcripcion.classList.add('activa');
-  transcripcion.innerHTML = '<span>Transcribiendo&hellip;</span> ';
+  transcripcion.innerHTML = '<span>Transcribiendo…</span> ';
   setEstado('escuchando');
 
   reconocimiento.onresult = (e) => {
@@ -802,10 +806,10 @@ function iniciarReconocimientoConIdioma(lang) {
       if (e.results[i].isFinal) final += transcript;
       else interino += transcript;
     }
-    if (interino) transcripcion.innerHTML = '<span>Transcribiendo&hellip;</span> ' + escaparHTML(interino);
+    if (interino) transcripcion.innerHTML = '<span>Transcribiendo…</span> ' + escaparHTML(interino);
     if (final) {
       ultimoTranscritoFinal = final;
-      transcripcion.innerHTML = '<span>Transcribi&oacute;</span> ' + escaparHTML(final);
+      transcripcion.innerHTML = '<span>Transcribió</span> ' + escaparHTML(final);
     }
   };
 
@@ -817,6 +821,9 @@ function iniciarReconocimientoConIdioma(lang) {
     reconocimiento = null;
     setEstado('inactivo');
     if (ultimoTranscritoFinal && ultimoTranscritoFinal.trim()) {
+      texto.value = ultimoTranscritoFinal;
+      texto.style.height = 'auto';
+      actualizarEstadoEnviar();
       enviarMensaje(ultimoTranscritoFinal);
       ultimoTranscritoFinal = '';
     }
