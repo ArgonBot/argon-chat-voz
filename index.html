@@ -862,8 +862,8 @@ function ocultarBienvenida() {
   if (mensajeBienvenida) mensajeBienvenida.style.display = 'none';
 }
 function mostrarBienvenida() {
-  // Evitar duplicar la bienvenida si ya se mostró (p. ej. al iniciar y al cargar sesión vacía)
-  if (mensajeBienvenida && mensajeBienvenida.style.display === 'block') return;
+  // Evitar duplicar la bienvenida si ya está insertada y visible en el DOM
+  if (mensajeBienvenida && mensajeBienvenida.parentElement && mensajeBienvenida.style.display === 'block') return;
   const bienvenida = 'Buenos días. Soy ARGON, su mayordomo digital. ¿En qué puedo servirle hoy?';
   mensajeBienvenida.textContent = bienvenida;
   mensajeBienvenida.style.display = 'block';
@@ -946,14 +946,7 @@ function iniciarReconocimientoConIdioma(lang) {
     transcripcion.classList.remove('activa');
     reconocimiento = null;
     setEstado('inactivo');
-    if (ultimoTranscritoFinal && ultimoTranscritoFinal.trim()) {
-      texto.value = ultimoTranscritoFinal;
-      texto.style.height = 'auto';
-      autoExpandeTextarea();
-      actualizarEstadoEnviar();
-      enviarMensaje(ultimoTranscritoFinal);
-      ultimoTranscritoFinal = '';
-    }
+    enviarTranscripcionPendiente();
   };
 
   reconocimiento.onerror = (e) => {
@@ -991,6 +984,18 @@ function iniciarReconocimientoConIdioma(lang) {
   }
 }
 
+// Envía la transcripción por voz al chat si hay contenido pendiente (se usa tanto al detenerse automáticamente como al pulsar Detener)
+function enviarTranscripcionPendiente() {
+  if (ultimoTranscritoFinal && ultimoTranscritoFinal.trim()) {
+    texto.value = ultimoTranscritoFinal;
+    texto.style.height = 'auto';
+    autoExpandeTextarea();
+    actualizarEstadoEnviar();
+    enviarMensaje(ultimoTranscritoFinal);
+    ultimoTranscritoFinal = '';
+  }
+}
+
 function detenerReconocimiento() {
   if (reconocimiento) {
     try { reconocimiento.stop(); } catch (e) { /* ignore */ }
@@ -1002,6 +1007,8 @@ function detenerReconocimiento() {
   btnHablar.setAttribute('aria-label', 'Activar reconocimiento de voz');
   transcripcion.classList.remove('activa');
   setEstado('inactivo');
+  // Si el usuario detuvo a mano y hay transcripción, enviarla al chat (no descartarla)
+  enviarTranscripcionPendiente();
 }
 
 // ---------- TTS (salida por voz) ----------
@@ -1260,7 +1267,7 @@ function fechaHablada() {
   return dia + ' ' + numeroPalabras(num) + ' de ' + mes + ' de ' + numeroPalabras(anio);
 }
 
-function respuestaSimulada(mensaje) {
+function respuestaSimulada(mensaje, historial) {
   const m = mensaje.toLowerCase();
   let categoria = 'default';
   if (/(hola|buenas|buen d[íi]a|buenas tardes|buenas noches)/.test(m)) categoria = 'saludo';
@@ -1272,10 +1279,22 @@ function respuestaSimulada(mensaje) {
   else if (/(gracias|thank|se lo agradece)/.test(m)) categoria = 'gracias';
   else if (/(adiós|adios|hasta|luego|nos vemos|chao)/.test(m)) categoria = 'adios';
 
+  // Contexto: si hay un mensaje previo del usuario y el actual parece una continuación, dar sensación de memoria
+  let contextoPrevio = '';
+  if (historial && historial.length > 0) {
+    const previosUsuario = historial.filter(h => h.rol === 'usuario');
+    if (previosUsuario.length > 0) {
+      const ultimoPrevio = previosUsuario[previosUsuario.length - 1].texto.toLowerCase();
+      if (/(eso|esto|aquello|lo que|lo mencionado|antes|dijiste|mencionaste|de eso|de esto)/.test(m) && ultimoPrevio) {
+        contextoPrevio = 'Como le comentaba antes, ';
+      }
+    }
+  }
+
   let plantilla = RESPUESTAS_ARGON[categoria][Math.floor(Math.random() * RESPUESTAS_ARGON[categoria].length)];
   if (categoria === 'hora') plantilla = plantilla.replace('{hora}', horaHablada());
   if (categoria === 'fecha') plantilla = plantilla.replace('{fecha}', fechaHablada());
-  return plantilla;
+  return contextoPrevio + plantilla;
 }
 
 // ---------- API real (OpenAI) ----------
@@ -1470,7 +1489,10 @@ function escribirProgreso(elemento, textoCompleto, velocidadMs, onComplete) {
       if (onComplete) onComplete();
       return;
     }
-    elemento.insertBefore(document.createTextNode(textoCompleto[i]), cursor);
+    // Escapar símbolos markdown (* _ ` # > - + [ ] ! { } = ~ \) para que no se vean crudos mientras se escribe
+    const char = textoCompleto[i];
+    const charSeguro = '*_`#>-+[]!{}=~\\'.includes(char) ? '\\' + char : char;
+    elemento.insertBefore(document.createTextNode(charSeguro), cursor);
     i++;
   }, velocidadMs);
 }
