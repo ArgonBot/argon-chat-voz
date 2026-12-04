@@ -32,9 +32,17 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 26. Mejora de la revisión 18: `limpiarChat` muestra un `confirm()` antes de borrar los mensajes de la sesión actual.
 27. Mejora de la revisión 18: al iniciar el reconocimiento de voz, la transcripción muestra la pista "Suelte para enviar" (`.pista`) para indicar que al terminar se envía automáticamente.
 28. Mejora de la revisión 18: borrador del `textarea` persistido en `localStorage` (clave `argon_v1_borrador`); se restaura al cargar y se limpia tras enviar.
-29. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado y upstream tracking.
-30. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
-31. Verificar que la URL cargue y responder al señor.
+29. Defecto de la revisión 19: contraste insuficiente de `.transcripcion .pista` en tema claro (#64748b sobre #f1f5f9 ≈ 2,9:1); pasa a `color: var(--text)` para garantizar WCAG AA (4,5:1).
+30. Defecto de la revisión 19: `enviando = false` solo dentro del callback de `escribirProgreso` y en el `catch`; se mueve a un bloque `finally` envolviendo la escritura progresiva en una promesa, para que el estado nunca quede congelado aunque falle el flujo.
+31. Defecto de la revisión 19: al restaurar el borrador del `textarea` desde `localStorage` al iniciar, se llama `autoExpandeTextarea()` para que la altura coincida con el contenido.
+32. Defecto de la revisión 19: placeholder del `textarea` cambia de "Escribí su mensaje..." (voseo) a "Escriba su mensaje..." (español neutro, alineado con "usted").
+33. Defecto de la revisión 19: quitar escapes Unicode (`\u00f1`, `\u00e1`, `\u00f3`, `\u00e9`, `\u00fa`, `\u00ed`) del `SYSTEM_PROMPT` y del comentario de activación de API real; usar caracteres UTF-8 directos.
+34. Mejora de la revisión 19: rangos de velocidad y volumen llevan `aria-valuetext` (p. ej. "Velocidad 1.2x", "Volumen 80%") para lectores de pantalla, tanto al iniciar como al cambiar.
+35. Mejora de la revisión 19: `btnRepetir` muestra un aviso (`mostrarAviso`) si no hay respuesta previa de ARGON que repetir, en lugar de hacer nada en silencio.
+36. Mejora de la revisión 19: `eliminarSesion` pide confirmación (`confirm()`) antes de borrar, consistente con `limpiarChat`.
+37. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado y upstream tracking.
+38. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
+39. Verificar que la URL cargue y responder al señor.
 
 ## Criterios de aceptación (verificables)
 - `index.html` existe en `~/trabajo/argon-chat-voz` y es HTML válido.

@@ -249,7 +249,7 @@ aside.sidebar {
 }
 .transcripcion.activa { display: block; }
 .transcripcion span { color: var(--text); font-weight: 600; }
-.transcripcion .pista { font-size: 11px; font-weight: 400; color: var(--text-muted); margin-left: 6px; }
+.transcripcion .pista { font-size: 11px; font-weight: 400; color: var(--text); margin-left: 6px; }
 
 /* ---------- Pie de entrada ---------- */
 footer {
@@ -380,7 +380,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 <footer>
   <div class="entrada">
     <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz">🎙️</button>
-    <textarea id="texto" placeholder="Escribí su mensaje..." aria-label="Mensaje para ARGON" rows="1" autocomplete="off" spellcheck="false"></textarea>
+    <textarea id="texto" placeholder="Escriba su mensaje..." aria-label="Mensaje para ARGON" rows="1" autocomplete="off" spellcheck="false"></textarea>
     <button id="btnEnviar" title="Enviar mensaje" aria-label="Enviar mensaje" type="button">Enviar</button>
     <button id="btnLimpiarChat" title="Limpiar chat" aria-label="Limpiar chat de la sesión actual" type="button">Limpiar chat</button>
   </div>
@@ -478,6 +478,7 @@ function inicializar() {
   reproducirBienvenida();
   // Restaurar borrador del textarea si lo hay
   try { const borrador = localStorage.getItem(KEY_BORRADOR); if (borrador) texto.value = borrador; } catch (e) { /* sin almacenamiento */ }
+  autoExpandeTextarea();
   actualizarEstadoEnviar();
   if (!tieneReconocimiento()) {
     btnHablar.disabled = true;
@@ -552,15 +553,18 @@ function configurarEventos() {
   rangeVelocidad.addEventListener('input', () => {
     configuracion.velocidad = parseFloat(rangeVelocidad.value);
     rangeVelocidad.setAttribute('aria-valuenow', rangeVelocidad.value);
+    rangeVelocidad.setAttribute('aria-valuetext', 'Velocidad ' + configuracion.velocidad + 'x');
     try { localStorage.setItem(KEY_TTS_RATE, configuracion.velocidad); } catch (e) { /* sin almacenamiento */ }
   });
   rangeVolumen.addEventListener('input', () => {
     configuracion.volumen = parseFloat(rangeVolumen.value);
     rangeVolumen.setAttribute('aria-valuenow', rangeVolumen.value);
+    rangeVolumen.setAttribute('aria-valuetext', 'Volumen ' + Math.round(configuracion.volumen * 100) + '%');
     try { localStorage.setItem(KEY_TTS_VOL, configuracion.volumen); } catch (e) { /* sin almacenamiento */ }
   });
   btnRepetir.addEventListener('click', () => {
     if (ultimaRespuestaRobot) hablarTexto(ultimaRespuestaRobot);
+    else mostrarAviso('No hay una respuesta previa de ARGON que repetir.');
   });
 
   // Sincronizar controles TTS con lo guardado en localStorage al iniciar
@@ -568,8 +572,10 @@ function configurarEventos() {
   switchAutoplay.setAttribute('aria-checked', configuracion.autoplay);
   rangeVelocidad.value = configuracion.velocidad;
   rangeVelocidad.setAttribute('aria-valuenow', configuracion.velocidad);
+  rangeVelocidad.setAttribute('aria-valuetext', 'Velocidad ' + configuracion.velocidad + 'x');
   rangeVolumen.value = configuracion.volumen;
   rangeVolumen.setAttribute('aria-valuenow', configuracion.volumen);
+  rangeVolumen.setAttribute('aria-valuetext', 'Volumen ' + Math.round(configuracion.volumen * 100) + '%');
 
   // Cierre limpio
   window.addEventListener('beforeunload', () => {
@@ -665,6 +671,7 @@ function seleccionarSesion(id) {
 }
 
 function eliminarSesion(id) {
+  if (!confirm('\u00bfEst\u00e1 seguro de que quiere eliminar esta sesi\u00f3n? Se perder\u00e1n sus mensajes.')) return;
   sesiones = sesiones.filter(s => s.id !== id);
   if (sesionActivaId === id) {
     sesionActivaId = sesiones.length ? sesiones[0].id : null;
@@ -1135,11 +1142,11 @@ async function respuestaIAReal(mensaje, historial) {
   // No almacenar claves de API en el frontend. Configure la clave mediante
   // variable de entorno o proxy del servidor antes de activar esta ruta.
   const API_KEY = '';
-  const SYSTEM_PROMPT = `Eres ARGON, el mayordomo digital del se\u00f1or. Habla en espa\u00f1ol neutro, formal, de usted.
-Usa 'se\u00f1or' solo de vez en cuando (m\u00e1ximo una vez por respuesta, a menudo cero).
-Responde siempre en 1 a 3 oraciones, sin listas, sin markdown, sin emojis, sin URLs, sin rutas, sin comandos y sin c\u00f3digo.
-Los n\u00fameros, horas y s\u00edmbolos d\u00edselos como se los dir\u00eda de voz. S\u00e9 cort\u00e9s, breve y directo.
-No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elige lo razonable y dilo qu\u00e9 elegiste.`;
+  const SYSTEM_PROMPT = `Eres ARGON, el mayordomo digital del señor. Habla en español neutro, formal, de usted.
+Usa 'señor' solo de vez en cuando (máximo una vez por respuesta, a menudo cero).
+Responde siempre en 1 a 3 oraciones, sin listas, sin markdown, sin emojis, sin URLs, sin rutas, sin comandos y sin código.
+Los números, horas y símbolos díselos como se los diría de voz. Sé cortés, breve y directo.
+No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elige lo razonable y dilo qué elegiste.`;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
@@ -1197,7 +1204,7 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
 
 async function obtenerRespuesta(mensaje, historial) {
   // Demo: simulador coherente (funciona sin API key).
-  // Para usar la API real, reemplace esta l\u00ednea:
+  // Para usar la API real, reemplace esta línea:
   //   return respuestaSimulada(mensaje);
   // por:
   //   return await respuestaIAReal(mensaje, historial);
@@ -1239,26 +1246,29 @@ async function enviarMensaje(contenido) {
     // Escritura progresiva (streaming simulado)
     burbujaEscribiendo.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + escaparHTML(nuevaHora()) + '</span></div><div class="cuerpo cuerpo-escribiendo"></div>';
     const cuerpo = burbujaEscribiendo.querySelector('.cuerpo-escribiendo');
-    escribirProgreso(cuerpo, respuesta, 22, () => {
-      // Renderizar markdown al terminar la escritura progresiva
-      cuerpo.innerHTML = formatearRobot(respuesta);
-      burbujaEscribiendo.className = 'msg robot';
-      resaltarCodigo(burbujaEscribiendo);
-      scrollAlFinal();
-      ultimaRespuestaRobot = respuesta;
-      guardarMensaje('robot', respuesta);
-      enviando = false;
-      // Si no hay nada que hablar o no hay TTS, dejar el estado inactivo
-      if (configuracion.autoplay && respuesta && respuesta.trim() && window.speechSynthesis) {
-        hablarTexto(respuesta);
-      } else {
-        setEstado('inactivo');
-      }
+    await new Promise(resolve => {
+      escribirProgreso(cuerpo, respuesta, 22, () => {
+        // Renderizar markdown al terminar la escritura progresiva
+        cuerpo.innerHTML = formatearRobot(respuesta);
+        burbujaEscribiendo.className = 'msg robot';
+        resaltarCodigo(burbujaEscribiendo);
+        scrollAlFinal();
+        ultimaRespuestaRobot = respuesta;
+        guardarMensaje('robot', respuesta);
+        // Si no hay nada que hablar o no hay TTS, dejar el estado inactivo
+        if (configuracion.autoplay && respuesta && respuesta.trim() && window.speechSynthesis) {
+          hablarTexto(respuesta);
+        } else {
+          setEstado('inactivo');
+        }
+        resolve();
+      });
     });
   } catch (e) {
     burbujaEscribiendo.remove();
     agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.');
     setEstado('inactivo');
+  } finally {
     enviando = false;
   }
 }
