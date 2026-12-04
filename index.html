@@ -588,6 +588,7 @@ function configurarEventos() {
 
   // Marcar interacción de usuario para habilitar audio (bloqueado en móviles hasta el primer gesto)
   document.addEventListener('click', () => { audioInteractuado = true; }, { once: true });
+  document.addEventListener('keydown', () => { audioInteractuado = true; }, { once: true });
 }
 
 function autoExpandeTextarea() {
@@ -1019,6 +1020,8 @@ function seleccionarVoz(utterance) {
     const espanolas = voces.filter(v => v.lang.startsWith('es'));
     if (espanolas.length) {
       configuracion.voz = espanolas[0];
+      // Persistir la voz detectada para no tener que volver a buscarla en cada recarga
+      try { localStorage.setItem(KEY_TTS_VOZ, JSON.stringify({ name: configuracion.voz.name, lang: configuracion.voz.lang })); } catch (e) { /* sin almacenamiento */ }
     }
   }
   if (configuracion.voz) {
@@ -1055,6 +1058,7 @@ function procesarColaTTS() {
   };
   u.onerror = () => {
     habladoActualmente = false;
+    if (colaTTS.length === 0) setEstado('inactivo');
     procesarColaTTS();
   };
   window.speechSynthesis.speak(u);
@@ -1182,7 +1186,7 @@ function fechaHablada() {
   const num = ahora.getDate();
   const mes = meses[ahora.getMonth()];
   const anio = ahora.getFullYear();
-  return dia + ' ' + num + ' de ' + mes + ' de ' + numeroPalabras(anio);
+  return dia + ' ' + numeroPalabras(num) + ' de ' + mes + ' de ' + numeroPalabras(anio);
 }
 
 function respuestaSimulada(mensaje) {
@@ -1359,6 +1363,7 @@ function limpiarChat() {
     tituloSesion.textContent = 'Nueva sesión';
     ultimaRespuestaRobot = '';
     guardarSesiones();
+    renderListaSesiones();
   }
   scrollAlFinal();
 }
