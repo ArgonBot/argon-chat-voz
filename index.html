@@ -692,11 +692,9 @@ function cargarSesionEnChat(id) {
     else agregarMensajeRobot(m.texto, false, m.hora, false);
   });
   scrollAlFinal();
-  // Bienvenida solo si la sesión está vacía
+  // Bienvenida solo si la sesión está vacía (mostrarBienvenida reinserta el elemento si innerHTML lo eliminó)
   if (sesion.mensajes.length === 0) {
-    mensajeBienvenida.textContent = 'Buenos días. Soy ARGON, su mayordomo digital. ¿En qué puedo servirle hoy?';
-    mensajeBienvenida.style.display = 'block';
-    if (configuracion.autoplay) hablarTexto(mensajeBienvenida.textContent);
+    mostrarBienvenida();
   }
   // Al cargar una sesión existente, ultimaRespuestaRobot debe ser la última respuesta de ARGON de esa sesión
   const mensajesRobot = sesion.mensajes.filter(m => m.rol === 'robot');

@@ -43,6 +43,7 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 37. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado y upstream tracking.
 38. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
 39. Verificar que la URL cargue y responder al señor.
+40. Defecto de la revisión 20: la bienvenida de ARGON no aparecía al cargar una sesión vacía porque `cargarSesionEnChat` hacía `chat.innerHTML = ''` (eliminando `#mensajeBienvenida` del DOM) y luego solo asignaba `textContent`/`style.display` sin reinsertarlo. Se reemplaza por una llamada a `mostrarBienvenida()`, que ya reinserta el elemento si no está en el DOM (`if (!mensajeBienvenida.parentElement) chat.appendChild(...)`).
 
 ## Criterios de aceptación (verificables)
 - `index.html` existe en `~/trabajo/argon-chat-voz` y es HTML válido.
