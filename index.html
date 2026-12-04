@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARGON — Chat por voz</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css">
+<style>
+:root {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1f2937;
+  --border: #374151;
+  --text: #e6e9ee;
+  --text-muted: #9ca3af;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-soft: rgba(99, 102, 241, 0.12);
+  --user-bg: #4f46e5;
+  --bot-bg: #1e293b;
+  --bot-border: #334155;
+  --danger: #ef4444;
+  --success: #22c55e;
+  --radius: 12px;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --transicion: 0.2s ease;
+}
+[data-tema="claro"] {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --accent: #4338ca;
+  --accent-hover: #3730a3;
+  --accent-soft: rgba(67, 56, 202, 0.10);
+  --user-bg: #4338ca;
+  --bot-bg: #ffffff;
+  --bot-border: #e2e8f0;
+  --danger: #dc2626;
+  --success: #15803d;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  line-height: 1.5;
+}
+a { color: var(--accent); }
+
+/* ---------- Cabecera ---------- */
+header {
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  flex-shrink: 0;
+  z-index: 40;
+}
+.header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.logo {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #a855f7);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 800; font-size: 17px; flex-shrink: 0;
+}
+.titulo-app { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.subtitulo { font-size: 12px; color: var(--text-muted); }
+.btn-icon {
+  width: 40px; height: 40px; border-radius: 10px; padding: 0;
+  border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); cursor: pointer; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 17px;
+  transition: background var(--transicion), border-color var(--transicion);
+}
+.btn-icon:hover { background: #334155; border-color: var(--text-muted); }
+.btn-toggle-tema { margin-left: 6px; }
+
+/* ---------- Estado ---------- */
+.estado {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.4px;
+  padding: 4px 10px; border-radius: 20px; background: var(--surface-2);
+  color: var(--text-muted); border: 1px solid var(--border); white-space: nowrap;
+}
+.estado.escuchando { background: rgba(239, 68, 68, 0.12); color: var(--danger); border-color: rgba(239, 68, 68, 0.35); animation: pulso 1.8s infinite; }
+.estado.pensando { background: rgba(99, 102, 241, 0.12); color: var(--accent); border-color: rgba(99, 102, 241, 0.35); }
+.estado.hablando { background: rgba(34, 197, 94, 0.12); color: var(--success); border-color: rgba(34, 197, 94, 0.35); }
+@keyframes pulso { 0% { opacity: 1; } 50% { opacity: 0.55; } 100% { opacity: 1; } }
+
+/* ---------- Layout principal ---------- */
+.contenedor {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ---------- Sidebar (historial) ---------- */
+aside.sidebar {
+  width: 260px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 30;
+  transition: transform 0.28s ease;
+}
+.sidebar-header {
+  padding: 14px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sidebar-header h2 { font-size: 14px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+.btn-nueva-sesion {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); cursor: pointer; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 15px;
+}
+.btn-nueva-sesion:hover { background: #334155; }
+.lista-sesiones { flex: 1; overflow-y: auto; padding: 8px; }
+.sesion {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; color: var(--text); border: 1px solid transparent;
+  transition: background var(--transicion), border-color var(--transicion);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sesion:hover { background: var(--surface-2); border-color: var(--border); }
+.sesion.activa { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.sesion .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
+.sesion.activa .punto { background: var(--accent); }
+.sesion-btn-eliminar { opacity: 0; font-size: 16px; margin-left: auto; color: var(--text-muted); }
+.sesion:hover .sesion-btn-eliminar { opacity: 0.6; }
+.sesion-btn-eliminar:hover { color: var(--danger); }
+.sesion-vacia { padding: 10px 16px; font-size: 13px; color: var(--text-muted); text-align: center; }
+
+/* ---------- Área de chat ---------- */
+.chat-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+.chat-header {
+  height: 48px; background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 18px; justify-content: space-between; flex-shrink: 0;
+}
+.chat-header h3 { font-size: 15px; font-weight: 600; }
+.chat-contenedor {
+  flex: 1; overflow-y: auto; padding: 20px 24px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.msg {
+  max-width: 70%; padding: 10px 14px; border-radius: var(--radius);
+  font-size: 14.5px; color: var(--text); animation: entrada 0.24s ease;
+  position: relative; break-inside: avoid;
+}
+@keyframes entrada { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.msg.usuario { align-self: flex-end; background: var(--user-bg); color: #fff; border-bottom-right-radius: 4px; }
+.msg.robot { align-self: flex-start; background: var(--bot-bg); color: var(--text); border: 1px solid var(--bot-border); border-bottom-left-radius: 4px; }
+.msg.robot code { background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; color: var(--text); }
+.msg.robot pre { margin: 8px 0 0; border-radius: 8px; overflow: auto; }
+.msg.robot pre code { display: block; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
+.msg.sistema { align-self: center; font-size: 12px; color: var(--text-muted); background: transparent; padding: 4px 0; max-width: 100%; text-align: center; }
+.avatar {
+  width: 26px; height: 26px; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+  margin-right: 8px; flex-shrink: 0;
+}
+.msg.usuario .avatar { background: rgba(255,255,255,0.18); }
+.msg.robot .avatar { background: var(--accent); color: #fff; }
+.remitente { font-size: 11px; font-weight: 700; opacity: 0.75; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
+.msg.usuario .remitente { color: rgba(255,255,255,0.8); }
+.msg.robot .remitente { color: var(--accent); }
+.hora { font-size: 11px; color: var(--text-muted); opacity: 0.7; margin-left: auto; }
+
+.transcripcion {
+  align-self: flex-start; font-size: 13px; color: var(--text-muted);
+  background: var(--surface-2); border: 1px solid var(--border);
+  padding: 8px 12px; border-radius: var(--radius); max-width: 60%;
+  animation: entrada 0.2s ease; display: none;
+}
+.transcripcion.activa { display: block; }
+.transcripcion span { color: var(--accent); font-weight: 600; }
+
+/* ---------- Pie de entrada ---------- */
+footer {
+  height: 118px; background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+  flex-shrink: 0; z-index: 40;
+}
+.entrada { flex: 1; display: flex; gap: 8px; align-items: flex-end; }
+textarea#texto {
+  flex: 1; min-height: 42px; max-height: 130px; resize: none;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px; color: var(--text);
+  font-size: 15px; outline: none; transition: border-color var(--transicion);
+}
+textarea#texto::placeholder { color: var(--text-muted); }
+textarea#texto:focus { border-color: var(--accent); }
+button {
+  border: none; border-radius: 10px; cursor: pointer; font-size: 15px;
+  font-weight: 600; color: #fff; transition: background var(--transicion), opacity var(--transicion);
+}
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+button.btn-icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.btn-hablar { background: var(--accent); }
+.btn-hablar:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-hablar.activo { background: var(--danger); animation: pulso 1.6s infinite; }
+.btn-enviar { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 0 20px; }
+.btn-enviar:hover:not(:disabled) { background: #334155; border-color: var(--text-muted); }
+.btn-enviar:disabled { opacity: 0.5; }
+
+.controles-tts {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+}
+.switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.palanca {
+  position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--border); border-radius: 22px; transition: 0.2s;
+}
+.switch input:checked + .palanca { background: var(--accent); }
+.palanca:before {
+  position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px;
+  background: white; border-radius: 50%; transition: 0.2s;
+}
+.switch input:checked + .palanca:before { transform: translateX(18px); }
+.switch-label { font-size: 12.5px; color: var(--text-muted); cursor: pointer; }
+select, input[type=range] { font-size: 12.5px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; }
+input[type=range] { width: 90px; accent-color: var(--accent); }
+
+/* ---------- Overlay móvil ---------- */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); backdrop-filter: blur(2px); z-index: 20; display: none; }
+.overlay.visible { display: block; }
+.btn-historial { display: none; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  aside.sidebar { position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; z-index: 50; transform: translateX(-100%); box-shadow: 10px 0 24px rgba(0,0,0,0.35); }
+  aside.sidebar.abierto { transform: translateX(0); }
+  .btn-historial { display: inline-flex; }
+  .chat-area { width: 100%; }
+  .transcripcion { max-width: 75%; }
+}
+@media (max-width: 480px) {
+  header { padding: 0 10px; }
+  footer { padding: 10px; }
+  .controles-tts { gap: 6px; }
+}
+
+/* Utilidades */
+.oculto { display: none !important; }
+.insignia { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 8px; margin-left: 6px; }
+.insignia.escuchando { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); }
+.insignia.pensando { background: rgba(99,102,241,0.15); color: var(--accent); border: 1px solid rgba(99,102,241,0.35); }
+.insignia.hablando { background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.35); }
+.markdown-robot pre code { white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo">A</div>
+    <div>
+      <div class="titulo-app">ARGON</div>
+      <div class="subtitulo">Chat por voz &middot; mayordomo digital</div>
+    </div>
+    <button class="btn-icon btn-historial" id="btnHistorial" title="Historial de sesiones">&#9776;</button>
+    <button class="btn-icon btn-toggle-tema" id="btnTema" title="Cambiar tema claro/oscuro">&#9728;</button>
+  </div>
+  <div class="estado" id="estado">Inactivo</div>
+</header>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="contenedor">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <h2>Sesiones</h2>
+      <button class="btn-nueva-sesion" id="btnNuevaSesion" title="Nueva sesi&oacute;n">&#10003;</button>
+    </div>
+    <div class="lista-sesiones" id="listaSesiones">
+      <div class="sesion-vacia">Sin sesiones previas</div>
+    </div>
+  </aside>
+
+  <section class="chat-area" id="chatArea">
+    <div class="chat-header">
+      <h3 id="tituloSesion">Nueva sesi&oacute;n</h3>
+      <div class="estado" id="estado">Inactivo</div>
+    </div>
+    <div class="chat-contenedor" id="chat" role="log" aria-label="Conversaci&oacute;n">
+      <div class="msg sistema" id="mensajeBienvenida" aria-live="polite"></div>
+    </div>
+    <div class="transcripcion" id="transcripcion" role="status" aria-live="polite"></div>
+  </section>
+</div>
+
+<footer>
+  <div class="entrada">
+    <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz">&#128267;</button>
+    <textarea id="texto" placeholder="Escrib&iacute; su mensaje..." aria-label="Mensaje para ARGON" rows="1"></textarea>
+    <button id="btnEnviar" title="Enviar mensaje">Enviar</button>
+  </div>
+  <div class="controles-tts">
+    <label class="switch">
+      <input type="checkbox" id="switchAutoplay" checked>
+      <span class="palanca"></span>
+    </label>
+    <span class="switch-label" for="switchAutoplay">Reproducir respuestas autom&aacute;ticamente</span>
+    <button id="btnRepetir" class="btn-icon" title="Repetir &uacute;ltima respuesta" aria-label="Repetir &uacute;ltima respuesta de ARGON">&#x1F501;</button>
+    <label style="font-size:12.5px;color:var(--text-muted);margin-right:4px;">Velocidad</label>
+    <input type="range" id="rangeVelocidad" min="0.5" max="2.0" step="0.1" value="1.0">
+    <label style="font-size:12.5px;color:var(--text-muted);margin-left:8px;margin-right:4px;">Volumen</label>
+    <input type="range" id="rangeVolumen" min="0" max="1" step="0.05" value="1">
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/highlight.min.js"></script>
+<script>
+/* ========================================================================
+   ARGON — Chat por voz (voice-to-voice con transcripci&oacute;n)
+   ========================================================================
+   Personalidad de ARGON (system prompt interno, guía el simulador y la API real):
+   "Eres ARGON, el mayordomo digital del señor. Habla en espa&ntilde;ol neutro,
+   formal, de usted. Usa 'señor' s&oacute;lo de vez en cuando (m&aacute;ximo una
+   vez por respuesta, a menudo cero). Responde siempre en 1 a 3 oraciones, sin
+   listas, sin markdown, sin emojis, sin URLs, sin rutas, sin comandos y sin
+   c&oacute;digo. Los n&uacute;meros, horas y s&iacute;mbolos díselos como se los
+   dir&iacute;a de voz. Sé cortés, breve y directo. No prometas, hazlo.
+   Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elige lo razonable
+   y dilo qu&eacute; elegiste."
+   ======================================================================== */
+
+const STORAGE_PREFIX = 'argon_v1';
+const KEY_SESIONES = STORAGE_PREFIX + '_sesiones';
+const KEY_ACTIVA = STORAGE_PREFIX + '_activa';
+const KEY_TEMA = STORAGE_PREFIX + '_tema';
+const KEY_TTS = STORAGE_PREFIX + '_tts';
+const KEY_TTS_AUTO = KEY_TTS + '_autoplay';
+const KEY_TTS_RATE = KEY_TTS + '_rate';
+const KEY_TTS_VOL = KEY_TTS + '_vol';
+
+// ---------- Elementos del DOM ----------
+const $ = (id) => document.getElementById(id);
+const btnHablar = $('btnHablar');
+const btnEnviar = $('btnEnviar');
+const btnRepetir = $('btnRepetir');
+const btnNuevaSesion = $('btnNuevaSesion');
+const btnTema = $('btnTema');
+const btnHistorial = $('btnHistorial');
+const overlay = $('overlay');
+const sidebar = $('sidebar');
+const texto = $('texto');
+const chat = $('chat');
+const transcripcion = $('transcripcion');
+const estadoEl = $('estado');
+const estadoChatEl = $('estado');
+const listaSesiones = $('listaSesiones');
+const tituloSesion = $('tituloSesion');
+const switchAutoplay = $('switchAutoplay');
+const rangeVelocidad = $('rangeVelocidad');
+const rangeVolumen = $('rangeVolumen');
+const mensajeBienvenida = $('mensajeBienvenida');
+
+// ---------- Configuración y estado ----------
+let sesionActivaId = null;
+let sesiones = [];
+let configuracion = {
+  tema: localStorage.getItem(KEY_TEMA) || 'oscuro',
+  autoplay: localStorage.getItem(KEY_TTS_AUTO) !== 'false',
+  velocidad: parseFloat(localStorage.getItem(KEY_TTS_RATE)) || 1.0,
+  volumen: parseFloat(localStorage.getItem(KEY_TTS_VOL)) || 1.0,
+};
+
+// Estado de voz
+let reconocimiento = null;
+let escuchando = false;
+let ultimoTranscritoFinal = '';
+let colaTTS = [];
+let habladoActualmente = false;
+let ultimaRespuestaRobot = '';
+let temporizadorEscritura = null;
+
+// ---------- Inicialización ----------
+function inicializar() {
+  aplicarTema(configuracion.tema);
+  cargarSesiones();
+  reproducirBienvenida();
+  configurarEventos();
+  configurarVozTTS();
+}
+
+function aplicarTema(tema) {
+  document.documentElement.setAttribute('data-tema', tema);
+  btnTema.title = tema === 'oscuro' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
+  btnTema.textContent = tema === 'oscuro' ? '&#9728;' : '&#9789;';
+  localStorage.setItem(KEY_TEMA, tema);
+}
+
+function configurarEventos() {
+  // Tema
+  btnTema.addEventListener('click', () => {
+    const nuevo = document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'claro' : 'oscuro';
+    configuracion.tema = nuevo;
+    aplicarTema(nuevo);
+  });
+
+  // Sidebar móvil
+  btnHistorial.addEventListener('click', () => {
+    sidebar.classList.toggle('abierto');
+    overlay.classList.toggle('visible');
+  });
+  overlay.addEventListener('click', () => {
+    sidebar.classList.remove('abierto');
+    overlay.classList.remove('visible');
+  });
+
+  // Nueva sesión
+  btnNuevaSesion.addEventListener('click', () => {
+    overlay.classList.remove('visible');
+    sidebar.classList.remove('abierto');
+    crearSesion();
+  });
+
+  // Enviar por botón
+  btnEnviar.addEventListener('click', () => enviarMensaje(texto.value));
+
+  // Enter envía, Shift+Enter salto de línea
+  texto.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      enviarMensaje(texto.value);
+    }
+  });
+  texto.addEventListener('input', autoExpandeTextarea);
+
+  // Hablar
+  btnHablar.addEventListener('click', toggleReconocimiento);
+
+  // TTS
+  switchAutoplay.addEventListener('change', () => {
+    configuracion.autoplay = switchAutoplay.checked;
+    localStorage.setItem(KEY_TTS_AUTO, configuracion.autoplay);
+  });
+  rangeVelocidad.addEventListener('input', () => {
+    configuracion.velocidad = parseFloat(rangeVelocidad.value);
+    localStorage.setItem(KEY_TTS_RATE, configuracion.velocidad);
+  });
+  rangeVolumen.addEventListener('input', () => {
+    configuracion.volumen = parseFloat(rangeVolumen.value);
+    localStorage.setItem(KEY_TTS_VOL, configuracion.volumen);
+  });
+  btnRepetir.addEventListener('click', () => {
+    if (ultimaRespuestaRobot) hablarTexto(ultimaRespuestaRobot);
+  });
+
+  // Cierre limpio
+  window.addEventListener('beforeunload', () => {
+    if (reconocimiento) { reconocimiento.stop(); reconocimiento = null; }
+    window.speechSynthesis.cancel();
+  });
+}
+
+function autoExpandeTextarea() {
+  texto.style.height = 'auto';
+  texto.style.height = Math.min(texto.scrollHeight, 130) + 'px';
+}
+
+// ---------- Sesiones (localStorage) ----------
+function cargarSesiones() {
+  try {
+    const crudo = localStorage.getItem(KEY_SESIONES);
+    sesiones = crudo ? JSON.parse(crudo) : [];
+  } catch (e) {
+    sesiones = [];
+  }
+  const activa = localStorage.getItem(KEY_ACTIVA);
+  if (sesiones.length === 0) {
+    crearSesion();
+  } else if (activa && sesiones.some(s => s.id === activa)) {
+    sesionActivaId = activa;
+    renderListaSesiones();
+    cargarSesionEnChat(sesionActivaId);
+  } else {
+    sesionActivaId = sesiones[0].id;
+    renderListaSesiones();
+    cargarSesionEnChat(sesionActivaId);
+  }
+}
+
+function crearSesion() {
+  const id = 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  const sesion = { id, creada: Date.now(), nombre: 'Nueva sesi&oacute;n', mensajes: [] };
+  sesiones.unshift(sesion);
+  sesionActivaId = id;
+  guardarSesiones();
+  renderListaSesiones();
+  chat.innerHTML = '';
+  tituloSesion.textContent = sesion.nombre;
+  mostrarBienvenida();
+  localStorage.setItem(KEY_ACTIVA, id);
+  return sesion;
+}
+
+function guardarSesiones() {
+  try { localStorage.setItem(KEY_SESIONES, JSON.stringify(sesiones)); } catch (e) { /* sin almacenamiento */ }
+}
+
+function renderListaSesiones() {
+  listaSesiones.innerHTML = '';
+  if (sesiones.length === 0) {
+    listaSesiones.appendChild(document.createTextNode(''));
+    const v = document.createElement('div');
+    v.className = 'sesion-vacia';
+    v.textContent = 'Sin sesiones previas';
+    listaSesiones.appendChild(v);
+    return;
+  }
+  sesiones.forEach((s) => {
+    const div = document.createElement('div');
+    div.className = 'sesion' + (s.id === sesionActivaId ? ' activa' : '');
+    div.innerHTML = '<div class="punto"></div><span>' + escaparHTML(s.nombre) + '</span>' +
+      '<button class="sesion-btn-eliminar" title="Eliminar sesi&oacute;n" aria-label="Eliminar sessi&oacute;n ' + escaparHTML(s.nombre) + '">&times;</button>';
+    div.addEventListener('click', (e) => {
+      if (e.target.closest('.sesion-btn-eliminar')) return;
+      seleccionarSesion(s.id);
+    });
+    div.querySelector('.sesion-btn-eliminar').addEventListener('click', (e) => {
+      e.stopPropagation();
+      eliminarSesion(s.id);
+    });
+    listaSesiones.appendChild(div);
+  });
+}
+
+function seleccionarSesion(id) {
+  if (id === sesionActivaId) { sidebar.classList.remove('abierto'); overlay.classList.remove('visible'); return; }
+  sesionActivaId = id;
+  localStorage.setItem(KEY_ACTIVA, id);
+  cargarSesionEnChat(id);
+  renderListaSesiones();
+  sidebar.classList.remove('abierto');
+  overlay.classList.remove('visible');
+}
+
+function eliminarSesion(id) {
+  sesiones = sesiones.filter(s => s.id !== id);
+  if (sesionActivaId === id) {
+    sesionActivaId = sesiones.length ? sesiones[0].id : null;
+    if (sesionActivaId) { cargarSesionEnChat(sesionActivaId); localStorage.setItem(KEY_ACTIVA, sesionActivaId); }
+    else { chat.innerHTML = ''; mostrarBienvenida(); tituloSesion.textContent = 'Nueva sesi&oacute;n'; }
+  }
+  guardarSesiones();
+  renderListaSesiones();
+}
+
+function cargarSesionEnChat(id) {
+  const sesion = sesiones.find(s => s.id === id);
+  if (!sesion) return;
+  chat.innerHTML = '';
+  tituloSesion.textContent = sesion.nombre;
+  sesion.mensajes.forEach((m) => {
+    if (m.rol === 'usuario') agregarMensajeUsuario(m.texto, false, m.hora);
+    else agregarMensajeRobot(m.texto, false, m.hora);
+  });
+  scrollAlFinal();
+}
+
+function nombreDeSesion(texto) {
+  const t = texto.trim().slice(0, 40);
+  return t || 'Nueva sesi&oacute;n';
+}
+
+function guardarMensaje(rol, textoMsg) {
+  const sesion = sesiones.find(s => s.id === sesionActivaId);
+  if (!sesion) return;
+  const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  sesion.mensajes.push({ rol, texto: textoMsg, hora, ts: Date.now() });
+  if (rol === 'usuario' && sesion.nombre === 'Nueva sesi&oacute;n') {
+    sesion.nombre = nombreDeSesion(textoMsg);
+    tituloSesion.textContent = sesion.nombre;
+  }
+  guardarSesiones();
+  renderListaSesiones();
+}
+
+// ---------- Chat visual ----------
+function scrollAlFinal() {
+  requestAnimationFrame(() => {
+    chat.scrollTop = chat.scrollHeight;
+  });
+}
+
+function escaparHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function formatearRobot(textoMsg) {
+  // marked renderiza texto plano de forma segura tras escapar HTML.
+  return marked.parse(escaparHTML(textoMsg));
+}
+
+function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {
+  const div = document.createElement('div');
+  div.className = 'msg usuario';
+  div.innerHTML = '<div class="remitente"><span class="avatar">U</span><span>Usted</span><span class="hora">' + (hora || nuevaHora()) + '</span></div>' + formatearRobot(textoMsg);
+  chat.appendChild(div);
+  if (guardar) guardarMensaje('usuario', textoMsg);
+  scrollAlFinal();
+  return div;
+}
+
+function agregarMensajeRobot(textoPlano, guardar = true, hora = null) {
+  const div = document.createElement('div');
+  div.className = 'msg robot';
+  div.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + (hora || nuevaHora()) + '</span></div>' + formatearRobot(textoPlano);
+  chat.appendChild(div);
+  resaltarCodigo(div);
+  if (guardar) guardarMensaje('robot', textoPlano);
+  scrollAlFinal();
+  return div;
+}
+
+function nuevaHora() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function resaltarCodigo(contenedor) {
+  contenedor.querySelectorAll('pre code').forEach((bloque) => {
+    try { hljs.highlightElement(bloque); } catch (e) { /* ignore */ }
+  });
+}
+
+// ---------- Bienvenida ----------
+function mostrarBienvenida() {
+  const bienvenida = 'Buenos d&iacute;as, se&ntilde;or. Soy ARGON, su mayordomo digital. &iquest;En qu&eacute; puedo servirle hoy?';
+  mensajeBienvenida.textContent = bienvenida;
+  mensajeBienvenida.style.display = 'block';
+  if (configuracion.autoplay) hablarTexto(bienvenida);
+}
+
+function reproducirBienvenida() {
+  // Solo si no hay mensajes en la sesión activa
+  const sesion = sesiones.find(s => s.id === sesionActivaId);
+  if (sesion && sesion.mensajes.length === 0) mostrarBienvenida();
+}
+
+// ---------- Reconocimiento de voz (entrada) ----------
+function tieneReconocimiento() {
+  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+
+function toggleReconocimiento() {
+  if (escuchando) { detenerReconocimiento(); return; }
+  iniciarReconocimiento();
+}
+
+function iniciarReconocimiento() {
+  if (!tieneReconocimiento()) {
+    mostrarEstado('error');
+    alert('Su navegador no soporta el reconocimiento de voz. Pruebe en Chrome, Edge o Safari.');
+    return;
+  }
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  reconocimiento = new Rec();
+  reconocimiento.lang = 'es-AR';
+  reconocimiento.interimResults = true;
+  reconocimiento.maxAlternatives = 1;
+  escuchando = true;
+  ultimoTranscritoFinal = '';
+  btnHablar.classList.add('activo');
+  btnHablar.title = 'Detener';
+  transcripcion.classList.add('activa');
+  transcripcion.innerHTML = '<span>Transcribiendo&hellip;</span> ';
+  setEstado('escuchando');
+
+  reconocimiento.onresult = (e) => {
+    let final = '';
+    let interino = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const transcript = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += transcript;
+      else interino += transcript;
+    }
+    if (interino) transcripcion.innerHTML = '<span>Transcribiendo&hellip;</span> ' + escaparHTML(interino);
+    if (final) {
+      ultimoTranscritoFinal = final;
+      transcripcion.innerHTML = '<span>Transcribi&oacute;</span> ' + escaparHTML(final);
+    }
+  };
+
+  reconocimiento.onend = () => {
+    escuchando = false;
+    btnHablar.classList.remove('activo');
+    btnHablar.title = 'Hablar';
+    transcripcion.classList.remove('activa');
+    reconocimiento = null;
+    setEstado('inactivo');
+    if (ultimoTranscritoFinal && ultimoTranscritoFinal.trim()) {
+      enviarMensaje(ultimoTranscritoFinal);
+      ultimoTranscritoFinal = '';
+    }
+  };
+
+  reconocimiento.onerror = (e) => {
+    escuchando = false;
+    btnHablar.classList.remove('activo');
+    btnHablar.title = 'Hablar';
+    transcripcion.classList.remove('activa');
+    reconocimiento = null;
+    setEstado('inactivo');
+    let msg = 'No se pudo reconocer la voz.';
+    switch (e.error) {
+      case 'not-allowed': msg = 'Permiso denegado. Habilite el micr&oacute;fono en el navegador y vuelva a intentar.'; break;
+      case 'no-microphone': msg = 'No se detect&oacute; ning&uacute;n micr&oacute;fono conectado.'; break;
+      case 'network': msg = 'Error de red en el reconocimiento de voz.'; break;
+      case 'no-match': msg = 'No se entendi&oacute; lo que dijo. Intente de nuevo.'; break;
+      case 'service-not-allowed': msg = 'El servicio de reconocimiento no est&aacute; permitido.'; break;
+      case 'audio-capture': msg = 'No se pudo capturar el audio del micr&oacute;fono.'; break;
+      case 'not-allowed': msg = 'Permiso del micr&oacute;fono denegado.'; break;
+    }
+    setTimeout(() => alert(msg), 50);
+  };
+
+  try { reconocimiento.start(); } catch (e) {
+    escuchando = false;
+    btnHablar.classList.remove('activo');
+    setEstado('inactivo');
+    alert('No se pudo iniciar el reconocimiento de voz.');
+  }
+}
+
+function detenerReconocimiento() {
+  if (reconocimiento) {
+    try { reconocimiento.stop(); } catch (e) { /* ignore */ }
+    reconocimiento = null;
+  }
+  escuchando = false;
+  btnHablar.classList.remove('activo');
+  btnHablar.title = 'Hablar';
+  transcripcion.classList.remove('activa');
+  setEstado('inactivo');
+}
+
+// ---------- TTS (salida por voz) ----------
+function configurarVozTTS() {
+  if (!window.speechSynthesis) return;
+  const cargarVoces = () => {
+    const voces = window.speechSynthesis.getVoices();
+    const espanolas = voces.filter(v => v.lang.startsWith('es'));
+    let elegida = null;
+    // Preferir voces naturales conocidas de español
+    const preferidas = ['Google espa&ntilde;ol', 'Microsoft Helena', 'Apple Monica', 'Google español', 'Microsoft Helena', 'Apple Monica'];
+    for (const p of preferidas) {
+      elegida = espanolas.find(v => v.name.toLowerCase().includes(p.toLowerCase()));
+      if (elegida) break;
+    }
+    if (!elegida && espanolas.length) elegida = espanolas[0];
+    configuracion.voz = elegida;
+  };
+  cargarVoces();
+  if (window.speechSynthesis.onvoiceschanged !== undefined) {
+    window.speechSynthesis.onvoiceschanged = cargarVoces;
+  }
+}
+
+function seleccionarVoz(utterance) {
+  if (!configuracion.voz) return;
+  utterance.voice = configuracion.voz;
+  utterance.lang = configuracion.voz.lang || 'es-AR';
+  utterance.rate = configuracion.velocidad;
+  utterance.volume = configuracion.volumen;
+  utterance.pitch = 1;
+}
+
+function encolarTTS(textoMsg) {
+  if (!textoMsg || !textoMsg.trim()) return;
+  colaTTS.push(textoMsg);
+  procesarColaTTS();
+}
+
+function procesarColaTTS() {
+  if (!window.speechSynthesis) return;
+  if (habladoActualmente || colaTTS.length === 0) return;
+  habladoActualmente = true;
+  const siguiente = colaTTS.shift();
+  const u = new SpeechSynthesisUtterance(siguiente);
+  seleccionarVoz(u);
+  u.onstart = () => setEstado('hablando');
+  u.onend = () => {
+    habladoActualmente = false;
+    if (colaTTS.length === 0) setEstado('inactivo');
+    procesarColaTTS();
+  };
+  u.onerror = () => {
+    habladoActualmente = false;
+    procesarColaTTS();
+  };
+  window.speechSynthesis.speak(u);
+}
+
+function hablarTexto(textoMsg) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  colaTTS = [];
+  habladoActualmente = false;
+  encolarTTS(textoMsg);
+}
+
+function silenciarTTS() {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  colaTTS = [];
+  habladoActualmente = false;
+  setEstado('inactivo');
+}
+
+// ---------- Simulador de ARGON (demo sin API) ----------
+const RESPUESTAS_ARGON = {
+  saludo: [
+    'Buenos d&iacute;as, se&ntilde;or. Soy ARGON, su mayordomo digital. &iquest;En qu&eacute; puedo servirle hoy?',
+    'Buenas tardes, se&ntilde;or. Quedo a su disposici&oacute;n para lo que necesite.',
+    'Buenas noches, se&ntilde;or. &iquest;Desea algo antes de retirarse?'
+  ],
+  quien: [
+    'Soy ARGON, su mayordomo digital. Estoy aqu&iacute; para atenderle por voz o por escrito.',
+    'Soy ARGON. Mi &uacute;nico cometido es servirle con cortesía y eficiencia.'
+  ],
+  bien: [
+    'Muy bien, gracias por preguntar. &iquest;Y usted, se&ntilde;or, c&oacute;mo est&aacute?',
+    'Todo en orden, se&ntilde;or. Quedo atento a sus indicaciones.'
+  ],
+  hora: [
+    'Son las {hora}, se&ntilde;or.',
+    'Marca el reloj las {hora}, se&ntilde;or.'
+  ],
+  ayuda: [
+    'Puedo conversar con usted, responder dudas y hablar por voz. Dígame qu&eacute; necesita.',
+    'Estoy a su servicio para lo que desee, se&ntilde;or. Sólo tiene que decírmelo.'
+  ],
+  gracias: [
+    'A usted, se&ntilde;or. Quedo atento a lo que necesite.',
+    'Es un placer servirle, se&ntilde;or.'
+  ],
+  adios: [
+    'Que tenga un buen d&iacute;a, se&ntilde;or. Quedo a su servicio.',
+    'Hasta entonces, se&ntilde;or. Quedo atento.'
+  ],
+  default: [
+    'Entendido, se&ntilde;or. Lo atiendo de inmediato.',
+    'Recibido, se&ntilde;or. Quedo a la espera de sus instrucciones.',
+    'Bien, se&ntilde;or. ¿Hay algo m&aacute;s en lo que pueda ayudarle?'
+  ]
+};
+
+function horaHablada() {
+  const ahora = new Date();
+  let h = ahora.getHours();
+  const m = ahora.getMinutes();
+  const periodo = h < 12 ? 'de la mañana' : h < 20 ? 'de la tarde' : 'de la noche';
+  if (h > 12) h -= 12;
+  const min = m === 0 ? 'en punto' : m < 10 ? 'y ' + m : 'y ' + m;
+  return h + ' ' + min + ' ' + periodo;
+}
+
+function respuestaSimulada(mensaje) {
+  const m = mensaje.toLowerCase();
+  let categoria = 'default';
+  if (/(hola|buenas|buen d[íi]a|buenas tardes|buenas noches)/.test(m)) categoria = 'saludo';
+  else if (/(qui[eé]n eres|soy argon|mayordomo|quien es usted)/.test(m)) categoria = 'quien';
+  else if (/(cómo está|como esta|est[eá]s bien|todo bien)/.test(m)) categoria = 'bien';
+  else if (/(hora|qué hora|que hora|reloj|son las)/.test(m)) categoria = 'hora';
+  else if (/(ayuda|qué puede|que puede|servir|funciona)/.test(m)) categoria = 'ayuda';
+  else if (/(gracias|thank|se lo agradece)/.test(m)) categoria = 'gracias';
+  else if (/(adiós|adios|hasta|luego|nos vemos|chao)/.test(m)) categoria = 'adios';
+
+  let plantilla = RESPUESTAS_ARGON[categoria][Math.floor(Math.random() * RESPUESTAS_ARGON[categoria].length)];
+  if (categoria === 'hora') plantilla = plantilla.replace('{hora}', horaHablada());
+  return plantilla;
+}
+
+// ---------- API real (comentada; descomentar y poner key para usar) ----------
+/*
+async function respuestaIAReal(mensaje, historial) {
+  const SYSTEM_PROMPT = `Eres ARGON, el mayordomo digital del señor. Habla en español neutro, formal, de usted.
+Usa 'señor' solo de vez en cuando (máximo una vez por respuesta, a menudo cero).
+Responde siempre en 1 a 3 oraciones, sin listas, sin markdown, sin emojis, sin URLs, sin rutas, sin comandos y sin código.
+Los números, horas y símbolos díselos como se los diría de voz. Sé cortés, breve y directo.
+No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elige lo razonable y dilo qué elegiste.`;
+
+  // Opción OpenAI:
+  // const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+  //   method: 'POST',
+  //   headers: { 'Authorization': 'Bearer TU_API_KEY', 'Content-Type': 'application/json' },
+  //   body: JSON.stringify({
+  //     model: 'gpt-4o-mini',
+  //     stream: true,
+  //     messages: [
+  //       { role: 'system', content: SYSTEM_PROMPT },
+  //       ...historial.slice(-10).map(m => ({ role: m.rol === 'robot' ? 'assistant' : 'user', content: m.texto })),
+  //       { role: 'user', content: mensaje }
+  //     ]
+  //   })
+  // });
+  // const reader = resp.body.getReader();
+  // let texto = '';
+  // while (true) { const { done, value } = await reader.read(); if (done) break; texto += new TextDecoder().decode(value); }
+
+  // Opción Anthropic similar con https://api.anthropic.com/v1/messages y su clave.
+  // Para activar: descomentar el bloque elegido, poner la key, y llamar a respuestaIAReal() en obtenerRespuesta().
+
+  return respuestaSimulada(mensaje);
+}
+*/
+
+async function obtenerRespuesta(mensaje, historial) {
+  // Demo: simulador coherente. Para API real, descomente respuestaIAReal() arriba y llámela aquí.
+  return respuestaSimulada(mensaje);
+}
+
+// ---------- Envío de mensaje ----------
+async function enviarMensaje(contenido) {
+  const mensaje = (contenido || '').trim();
+  if (!mensaje) return;
+  silenciarTTS();
+  texto.value = '';
+  texto.style.height = 'auto';
+
+  agregarMensajeUsuario(mensaje);
+  setEstado('pensando');
+
+  // Burbuja temporal de ARGON mientras escribe
+  const burbujaEscribiendo = document.createElement('div');
+  burbujaEscribiendo.className = 'msg robot escribir';
+  burbujaEscribiendo.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + nuevaHora() + '</span></div><span class="cursor">▋</span>';
+  chat.appendChild(burbujaEscribiendo);
+  scrollAlFinal();
+
+  try {
+    const sesion = sesiones.find(s => s.id === sesionActivaId);
+    const historial = sesion ? sesion.mensajes : [];
+    const respuesta = await obtenerRespuesta(mensaje, historial);
+
+    // Escritura progresiva (streaming simulado)
+    burbujaEscribiendo.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + nuevaHora() + '</span></div><div class="cuerpo cuerpo-escribiendo"></div>';
+    const cuerpo = burbujaEscribiendo.querySelector('.cuerpo-escribiendo');
+    escribirProgreso(cuerpo, respuesta, 22, () => {
+      // TTS al completar
+      if (configuracion.autoplay) hablarTexto(respuesta);
+      ultimaRespuestaRobot = respuesta;
+    });
+    burbujaEscribiendo.className = 'msg robot';
+    resaltarCodigo(burbujaEscribiendo);
+    guardarMensaje('robot', respuesta);
+  } catch (e) {
+    burbujaEscribiendo.remove();
+    agregarMensajeRobot('Disculpe, se&ntilde;or, no pude procesar su solicitud. Intente de nuevo.');
+    setEstado('inactivo');
+  }
+}
+
+function escribirProgreso(elemento, textoCompleto, velocidadMs, onComplete) {
+  elemento.textContent = '';
+  let i = 0;
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+  cursor.textContent = '▋';
+  elemento.appendChild(cursor);
+  if (temporizadorEscritura) clearInterval(temporizadorEscritura);
+  temporizadorEscritura = setInterval(() => {
+    if (i >= textoCompleto.length) {
+      clearInterval(temporizadorEscritura);
+      cursor.remove();
+      if (onComplete) onComplete();
+      return;
+    }
+    elemento.insertBefore(document.createTextNode(textoCompleto[i]), cursor);
+    i++;
+    scrollAlFinal();
+  }, velocidadMs);
+}
+
+// ---------- Estado ----------
+function setEstado(estado) {
+  const clases = ['escuchando', 'pensando', 'hablando'];
+  clases.forEach(c => {
+    estadoEl.classList.remove(c);
+    estadoChatEl.classList.remove(c);
+  });
+  let textoEstado = 'Inactivo';
+  if (estado === 'escuchando') { textoEstado = 'Escuchando...'; estadoEl.classList.add('escuchando'); estadoChatEl.classList.add('escuchando'); }
+  else if (estado === 'pensando') { textoEstado = 'Pensando...'; estadoEl.classList.add('pensando'); estadoChatEl.classList.add('pensando'); }
+  else if (estado === 'hablando') { textoEstado = 'Hablando...'; estadoEl.classList.add('hablando'); estadoChatEl.classList.add('hablando'); }
+  estadoEl.textContent = textoEstado;
+  estadoChatEl.textContent = textoEstado;
+}
+
+function mostrarEstado(estado) { setEstado(estado); }
+
+// ---------- Arranque ----------
+inicializar();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# PLAN — argon-chat-voz
+
+## Objetivo
+Página web de chat por voz (voice-to-voice con transcripción) con la personalidad de ARGON (mayordomo digital del señor). Un solo archivo `index.html` autocontenido, vanilla HTML/CSS/JS, sin build step. Versión demo funcional sin API externa (simulador coherente de ARGON), con bloque comentado y listo para cambiar a API real (OpenAI/Anthropic) descomentando una línea y poniendo la key.
+
+## Pasos
+1. Escribir `index.html` (HTML semántico + CSS embebido + JS embebido).
+2. Verificar sintaxis/estructura del archivo localmente (node + servir con curl).
+3. Revisar cada requisito: reconocimiento de voz con errores, transcripción en tiempo real, TTS con queue y controles, historial en localStorage, dark mode, accesibilidad, responsive.
+4. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot).
+5. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
+6. Verificar que la URL cargue y responder al señor.
+
+## Criterios de aceptación (verificables)
+- `index.html` existe en `~/trabajo/argon-chat-voz` y es HTML válido.
+- Botón "Hablar" activa `recognition.start()` (webkitSpeechRecognition / SpeechRecognition).
+- Transcripción en tiempo real mientras habla; al detenerse, envía automáticamente al chat.
+- Idioma español (es-AR/es-ES) con fallback es-ES.
+- Errores manejados: sin micrófono, permiso denegado, red, sin coincidencia.
+- Burbujas usuario (derecha) / ARGON (izquierda); renderizado markdown con marked.js y código con highlight.js.
+- Historial lateral con sesiones en localStorage (persiste al recargar).
+- Auto-scroll al último mensaje.
+- Indicadores "escuchando...", "pensando...", "hablando...".
+- TTS: cada respuesta de ARGON se reproduce al aparecer; voz en español natural/formal; controles auto-play, repetir último, velocidad, volumen; queue para no superponer audios.
+- Personalidad ARGON: system prompt interno, "usted", "señor" máx 1/respuesta, respuestas breves (1-3 oraciones), sin listas/emojis/código/URL en voz, números escritos como se dicen.
+- Demo funciona sin API; bloque comentado claro para API real (OpenAI/Anthropic) + streaming simulado y TTS al completar.
+- CSS moderno: variables, grid/flex, dark mode (prefers-color-scheme + toggle, persistido).
+- Accesible: ARIA labels, roles, focus visible, contraste.
+- Sin errores de consola evidentes; funciona en Chrome/Edge/Firefox/Safari móvil y desktop.
+- Publicado en `https://argon-chat-voz.vercel.app` y carga correctamente.
