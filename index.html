@@ -131,9 +131,9 @@ header {
   padding: 4px 10px; border-radius: 20px; background: var(--surface-2);
   color: var(--text); border: 1px solid var(--border); white-space: nowrap;
 }
-.estado.escuchando { background: rgba(239, 68, 68, 0.12); color: var(--danger); border-color: rgba(239, 68, 68, 0.35); animation: pulso 1.8s infinite; }
-.estado.pensando { background: rgba(99, 102, 241, 0.12); color: var(--accent); border-color: rgba(99, 102, 241, 0.35); }
-.estado.hablando { background: rgba(34, 197, 94, 0.12); color: var(--success); border-color: rgba(34, 197, 94, 0.35); }
+.estado.escuchando { background: rgba(239, 68, 68, 0.12); color: var(--text); border-color: rgba(239, 68, 68, 0.35); animation: pulso 1.8s infinite; }
+.estado.pensando { background: rgba(99, 102, 241, 0.12); color: var(--text); border-color: rgba(99, 102, 241, 0.35); }
+.estado.hablando { background: rgba(34, 197, 94, 0.12); color: var(--text); border-color: rgba(34, 197, 94, 0.35); }
 @keyframes pulso { 0% { opacity: 1; } 50% { opacity: 0.55; } 100% { opacity: 1; } }
 
 /* ---------- Layout principal ---------- */
@@ -248,7 +248,8 @@ aside.sidebar {
   animation: entrada 0.2s ease; display: none;
 }
 .transcripcion.activa { display: block; }
-.transcripcion span { color: var(--accent); font-weight: 600; }
+.transcripcion span { color: var(--text); font-weight: 600; }
+.transcripcion .pista { font-size: 11px; font-weight: 400; color: var(--text-muted); margin-left: 6px; }
 
 /* ---------- Pie de entrada ---------- */
 footer {
@@ -423,6 +424,7 @@ const KEY_TTS = STORAGE_PREFIX + '_tts';
 const KEY_TTS_AUTO = KEY_TTS + '_autoplay';
 const KEY_TTS_RATE = KEY_TTS + '_rate';
 const KEY_TTS_VOL = KEY_TTS + '_vol';
+const KEY_BORRADOR = STORAGE_PREFIX + '_borrador';
 
 // ---------- Elementos del DOM ----------
 const $ = (id) => document.getElementById(id);
@@ -474,6 +476,8 @@ function inicializar() {
   configurarEventos();
   configurarVozTTS();
   reproducirBienvenida();
+  // Restaurar borrador del textarea si lo hay
+  try { const borrador = localStorage.getItem(KEY_BORRADOR); if (borrador) texto.value = borrador; } catch (e) { /* sin almacenamiento */ }
   actualizarEstadoEnviar();
   if (!tieneReconocimiento()) {
     btnHablar.disabled = true;
@@ -533,6 +537,7 @@ function configurarEventos() {
   texto.addEventListener('input', () => {
     autoExpandeTextarea();
     actualizarEstadoEnviar();
+    try { localStorage.setItem(KEY_BORRADOR, texto.value); } catch (e) { /* sin almacenamiento */ }
   });
 
   // Hablar
@@ -855,7 +860,7 @@ function iniciarReconocimientoConIdioma(lang) {
   btnHablar.title = 'Detener';
   btnHablar.setAttribute('aria-label', 'Detener reconocimiento de voz');
   transcripcion.classList.add('activa');
-  transcripcion.innerHTML = '<span>Transcribiendo…</span> ';
+  transcripcion.innerHTML = '<span>Transcribiendo…</span> <span class="pista">Suelte para enviar</span> ';
   setEstado('escuchando');
 
   reconocimiento.onresult = (e) => {
@@ -1192,7 +1197,9 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
 
 async function obtenerRespuesta(mensaje, historial) {
   // Demo: simulador coherente (funciona sin API key).
-  // Para usar la API real, reemplace la l\u00ednea siguiente por:
+  // Para usar la API real, reemplace esta l\u00ednea:
+  //   return respuestaSimulada(mensaje);
+  // por:
   //   return await respuestaIAReal(mensaje, historial);
   return respuestaSimulada(mensaje);
 }
@@ -1210,6 +1217,7 @@ async function enviarMensaje(contenido) {
   if (burbujaEscribiendoAnterior) burbujaEscribiendoAnterior.remove();
   silenciarTTS();
   texto.value = '';
+  try { localStorage.removeItem(KEY_BORRADOR); } catch (e) { /* sin almacenamiento */ }
   texto.style.height = 'auto';
   actualizarEstadoEnviar();
 
@@ -1257,6 +1265,7 @@ async function enviarMensaje(contenido) {
 
 function limpiarChat() {
   if (enviando) return;
+  if (!confirm('\u00bfEst\u00e1 seguro de que quiere limpiar el chat de esta sesi\u00f3n? Se borrar\u00e1n todos los mensajes.')) return;
   chat.innerHTML = '';
   mostrarBienvenida();
   const sesion = sesiones.find(s => s.id === sesionActivaId);

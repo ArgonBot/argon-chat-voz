@@ -21,9 +21,20 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 15. Corregir defectos de la revisión 14 (revisor independiente): envolver el interruptor auto-play en `<div class="switch">` para que `.switch input { opacity: 0 }` oculte el checkbox nativo y `.palanca` se posicione junto a la etiqueta (switch funcional en Chrome y Safari móvil), eliminar clases CSS `.insignia` no usadas (código muerto), `formatearRobot` devuelve texto plano escapado en lugar de `marked.parse` (respuestas de ARGON sin markdown, alineado con la personalidad), marcar `git branch --set-upstream-to=origin/master` para tracking de futuros pushes.
 16. Corregir defectos de la revisión 15 (revisor independiente): mover `<div id="aviso">` al inicio del `<body>` (antes del script) para que los avisos de arranque sí se muestren (p. ej. Firefox sin reconocimiento de voz), `formatearRobot` vuelve a usar `marked.parse` + `sanitizarHTML` para renderizado visual de markdown en burbujas de ARGON, nueva función `textoPlanoParaTTS()` que elimina símbolos de markdown para la salida de voz, `hablarTexto` aplica `textoPlanoParaTTS` antes de encolar (texto plano solo en voz, markdown visual en burbujas), `ultimaRespuestaRobot` se actualiza al cargar una sesión existente con la última respuesta de ARGON de esa sesión, reducir polling de aviso de "voces en español no disponibles" de 10s a 5s.
 17. Corregir defecto de la revisión 16 (revisor independiente): añadir `integrity` y `crossorigin="anonymous"` al `<link>` del CSS de highlight.js (consistencia de seguridad con los scripts CDN de marked.js y highlight.js).
-18. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado y upstream tracking.
-19. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
-20. Verificar que la URL cargue y responder al señor.
+18. Corregir defectos de la revisión 17 (revisor independiente): proteger todos los accesos a `localStorage` con `try/catch` (script inline del head, lectura de tema al iniciar, `aplicarTema` setItem, cambios de auto-play/velocidad/volumen, sesiones activas y guardado de sesiones) para que la página no rompa si el navegador bloquea el almacenamiento (Safari modo privado).
+19. Corregir defectos de la revisión 17 (revisor independiente): `respuestaIAReal` usa `AbortController` con `fetch` y `signal`, timeout de 30s en la petición a OpenAI, y `enviando` se resetea siempre en el bloque `finally` para que el estado no quede congelado si la API falla o se agota el tiempo.
+20. Corregir defectos de la revisión 17 (revisor independiente): `cargarSesionEnChat` no llama `scrollAlFinal()` por cada mensaje del historial; hace un solo `scrollAlFinal()` al terminar de renderizar todo el historial.
+21. Mejora de la revisión 17: `<textarea>` lleva `autocomplete="off"` y `spellcheck="false"` para no mostrar sugerencias del navegador sobre el mensaje del usuario.
+22. Defecto de la revisión 18: pushear el commit de ronda 17 a `origin/master` y commitear `PLAN.md` para sincronizar con GitHub (el commit `2ba51c0` estaba solo en local).
+23. Defecto de la revisión 18: contraste insuficiente de `.estado.escuchando` / `.pensando` / `.hablando` en tema claro; texto de los badges pasa a `var(--text)` para garantizar WCAG AA (4,5:1) en ambos temas.
+24. Defecto de la revisión 18: contraste de `.transcripcion span` en tema claro (`var(--accent)` #4338ca sobre #f1f5f9 ≈ 3,4:1); pasa a `var(--text)` para garantizar contraste.
+25. Defecto de la revisión 18: comentario confuso en `obtenerRespuesta`; reescribir para nombrar explícitamente la línea a reemplazar (`return respuestaSimulada(mensaje);`) y la línea de reemplazo (`return await respuestaIAReal(mensaje, historial);`).
+26. Mejora de la revisión 18: `limpiarChat` muestra un `confirm()` antes de borrar los mensajes de la sesión actual.
+27. Mejora de la revisión 18: al iniciar el reconocimiento de voz, la transcripción muestra la pista "Suelte para enviar" (`.pista`) para indicar que al terminar se envía automáticamente.
+28. Mejora de la revisión 18: borrador del `textarea` persistido en `localStorage` (clave `argon_v1_borrador`); se restaura al cargar y se limpia tras enviar.
+29. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado y upstream tracking.
+30. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
+31. Verificar que la URL cargue y responder al señor.
 
 ## Criterios de aceptación (verificables)
 - `index.html` existe en `~/trabajo/argon-chat-voz` y es HTML válido.
