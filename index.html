@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>(()=>{const t=localStorage.getItem('argon_v1_tema');const d=t||(window.matchMedia('(prefers-color-scheme: light)').matches?'claro':'oscuro');document.documentElement.setAttribute('data-tema',d);})()</script>
+<script>(()=>{try{const t=localStorage.getItem('argon_v1_tema');const d=t||(window.matchMedia('(prefers-color-scheme: light)').matches?'claro':'oscuro');document.documentElement.setAttribute('data-tema',d);}catch(e){}})</script>
 <title>ARGON — Chat por voz</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" id="highlightCss" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" integrity="sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH" crossorigin="anonymous">
@@ -379,7 +379,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 <footer>
   <div class="entrada">
     <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz">🎙️</button>
-    <textarea id="texto" placeholder="Escribí su mensaje..." aria-label="Mensaje para ARGON" rows="1"></textarea>
+    <textarea id="texto" placeholder="Escribí su mensaje..." aria-label="Mensaje para ARGON" rows="1" autocomplete="off" spellcheck="false"></textarea>
     <button id="btnEnviar" title="Enviar mensaje" aria-label="Enviar mensaje" type="button">Enviar</button>
     <button id="btnLimpiarChat" title="Limpiar chat" aria-label="Limpiar chat de la sesión actual" type="button">Limpiar chat</button>
   </div>
@@ -450,10 +450,10 @@ const mensajeBienvenida = $('mensajeBienvenida');
 let sesionActivaId = null;
 let sesiones = [];
 let configuracion = {
-  tema: localStorage.getItem(KEY_TEMA) || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro'),
-  autoplay: localStorage.getItem(KEY_TTS_AUTO) !== 'false',
-  velocidad: parseFloat(localStorage.getItem(KEY_TTS_RATE)) || 1.0,
-  volumen: parseFloat(localStorage.getItem(KEY_TTS_VOL)) || 1.0,
+  tema: (() => { try { return localStorage.getItem(KEY_TEMA); } catch (e) { return null; } })() || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro'),
+  autoplay: (() => { try { return localStorage.getItem(KEY_TTS_AUTO) !== 'false'; } catch (e) { return true; } })(),
+  velocidad: (() => { try { return parseFloat(localStorage.getItem(KEY_TTS_RATE)) || 1.0; } catch (e) { return 1.0; } })(),
+  volumen: (() => { try { return parseFloat(localStorage.getItem(KEY_TTS_VOL)) || 1.0; } catch (e) { return 1.0; } })(),
 };
 
 // Estado de voz
@@ -487,7 +487,7 @@ function aplicarTema(tema) {
   btnTema.title = tema === 'oscuro' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
   btnTema.setAttribute('aria-label', btnTema.title);
   btnTema.textContent = tema === 'oscuro' ? '☀' : '☽';
-  localStorage.setItem(KEY_TEMA, tema);
+  try { localStorage.setItem(KEY_TEMA, tema); } catch (e) { /* sin almacenamiento */ }
   const hl = document.getElementById('highlightCss');
   if (hl) hl.href = tema === 'claro'
     ? 'https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github.min.css'
@@ -542,17 +542,17 @@ function configurarEventos() {
   switchAutoplay.addEventListener('change', () => {
     configuracion.autoplay = switchAutoplay.checked;
     switchAutoplay.setAttribute('aria-checked', switchAutoplay.checked);
-    localStorage.setItem(KEY_TTS_AUTO, configuracion.autoplay);
+    try { localStorage.setItem(KEY_TTS_AUTO, configuracion.autoplay); } catch (e) { /* sin almacenamiento */ }
   });
   rangeVelocidad.addEventListener('input', () => {
     configuracion.velocidad = parseFloat(rangeVelocidad.value);
     rangeVelocidad.setAttribute('aria-valuenow', rangeVelocidad.value);
-    localStorage.setItem(KEY_TTS_RATE, configuracion.velocidad);
+    try { localStorage.setItem(KEY_TTS_RATE, configuracion.velocidad); } catch (e) { /* sin almacenamiento */ }
   });
   rangeVolumen.addEventListener('input', () => {
     configuracion.volumen = parseFloat(rangeVolumen.value);
     rangeVolumen.setAttribute('aria-valuenow', rangeVolumen.value);
-    localStorage.setItem(KEY_TTS_VOL, configuracion.volumen);
+    try { localStorage.setItem(KEY_TTS_VOL, configuracion.volumen); } catch (e) { /* sin almacenamiento */ }
   });
   btnRepetir.addEventListener('click', () => {
     if (ultimaRespuestaRobot) hablarTexto(ultimaRespuestaRobot);
@@ -590,7 +590,7 @@ function cargarSesiones() {
   } catch (e) {
     sesiones = [];
   }
-  const activa = localStorage.getItem(KEY_ACTIVA);
+  const activa = (() => { try { return localStorage.getItem(KEY_ACTIVA); } catch (e) { return null; } })();
   if (sesiones.length === 0) {
     crearSesion();
   } else if (activa && sesiones.some(s => s.id === activa)) {
@@ -615,7 +615,7 @@ function crearSesion() {
   chat.innerHTML = '';
   tituloSesion.textContent = sesion.nombre;
   mostrarBienvenida();
-  localStorage.setItem(KEY_ACTIVA, id);
+  try { localStorage.setItem(KEY_ACTIVA, id); } catch (e) { /* sin almacenamiento */ }
   return sesion;
 }
 
@@ -652,7 +652,7 @@ function renderListaSesiones() {
 function seleccionarSesion(id) {
   if (id === sesionActivaId) { sidebar.classList.remove('abierto'); overlay.classList.remove('visible'); return; }
   sesionActivaId = id;
-  localStorage.setItem(KEY_ACTIVA, id);
+  try { localStorage.setItem(KEY_ACTIVA, id); } catch (e) { /* sin almacenamiento */ }
   cargarSesionEnChat(id);
   renderListaSesiones();
   sidebar.classList.remove('abierto');
@@ -663,7 +663,7 @@ function eliminarSesion(id) {
   sesiones = sesiones.filter(s => s.id !== id);
   if (sesionActivaId === id) {
     sesionActivaId = sesiones.length ? sesiones[0].id : null;
-    if (sesionActivaId) { cargarSesionEnChat(sesionActivaId); localStorage.setItem(KEY_ACTIVA, sesionActivaId); }
+    if (sesionActivaId) { cargarSesionEnChat(sesionActivaId); try { localStorage.setItem(KEY_ACTIVA, sesionActivaId); } catch (e) { /* sin almacenamiento */ } }
     else { chat.innerHTML = ''; mostrarBienvenida(); tituloSesion.textContent = 'Nueva sesión'; }
   }
   guardarSesiones();
@@ -676,8 +676,8 @@ function cargarSesionEnChat(id) {
   chat.innerHTML = '';
   tituloSesion.textContent = sesion.nombre;
   sesion.mensajes.forEach((m) => {
-    if (m.rol === 'usuario') agregarMensajeUsuario(m.texto, false, m.hora);
-    else agregarMensajeRobot(m.texto, false, m.hora);
+    if (m.rol === 'usuario') agregarMensajeUsuario(m.texto, false, m.hora, false);
+    else agregarMensajeRobot(m.texto, false, m.hora, false);
   });
   scrollAlFinal();
   // Bienvenida solo si la sesión está vacía
@@ -762,7 +762,7 @@ function textoPlanoParaTTS(textoMsg) {
   return t;
 }
 
-function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {
+function agregarMensajeUsuario(textoMsg, guardar = true, hora = null, scroll = true) {
   const div = document.createElement('div');
   div.className = 'msg usuario';
   // El texto del usuario se muestra literal (no markdown): escapa y usa textContent.
@@ -773,11 +773,11 @@ function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {
   ocultarBienvenida();
   chat.appendChild(div);
   if (guardar) guardarMensaje('usuario', textoMsg);
-  scrollAlFinal();
+  if (scroll) scrollAlFinal();
   return div;
 }
 
-function agregarMensajeRobot(textoPlano, guardar = true, hora = null) {
+function agregarMensajeRobot(textoPlano, guardar = true, hora = null, scroll = true) {
   const div = document.createElement('div');
   div.className = 'msg robot';
   div.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + escaparHTML(hora || nuevaHora()) + '</span></div>' + formatearRobot(textoPlano);
@@ -786,7 +786,7 @@ function agregarMensajeRobot(textoPlano, guardar = true, hora = null) {
   ocultarBienvenida();
   ultimaRespuestaRobot = textoPlano;
   if (guardar) guardarMensaje('robot', textoPlano);
-  scrollAlFinal();
+  if (scroll) scrollAlFinal();
   return div;
 }
 
@@ -1136,6 +1136,9 @@ Responde siempre en 1 a 3 oraciones, sin listas, sin markdown, sin emojis, sin U
 Los n\u00fameros, horas y s\u00edmbolos d\u00edselos como se los dir\u00eda de voz. S\u00e9 cort\u00e9s, breve y directo.
 No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elige lo razonable y dilo qu\u00e9 elegiste.`;
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+
   try {
     const resp = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -1152,8 +1155,10 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
           ...historial.slice(-10).filter((m, i, arr) => !(i === arr.length - 1 && m.rol === 'usuario')).map(m => ({ role: m.rol === 'robot' ? 'assistant' : 'user', content: m.texto })),
           { role: 'user', content: mensaje }
         ]
-      })
+      }),
+      signal: controller.signal
     });
+    clearTimeout(timeout);
 
     if (!resp.ok) throw new Error('OpenAI respondi\u00f3 ' + resp.status);
 
@@ -1178,8 +1183,10 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
     }
     return texto.trim() || respuestaSimulada(mensaje);
   } catch (e) {
-    // Si la API falla, se cae al simulador para que la p\u00e1gina siga funcionando
+    // Si la API falla o se agota el tiempo, se cae al simulador para que la página siga funcionando
     return respuestaSimulada(mensaje);
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
