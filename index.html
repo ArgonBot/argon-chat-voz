@@ -424,6 +424,7 @@ const KEY_TTS = STORAGE_PREFIX + '_tts';
 const KEY_TTS_AUTO = KEY_TTS + '_autoplay';
 const KEY_TTS_RATE = KEY_TTS + '_rate';
 const KEY_TTS_VOL = KEY_TTS + '_vol';
+const KEY_TTS_VOZ = KEY_TTS + '_voz';
 const KEY_BORRADOR = STORAGE_PREFIX + '_borrador';
 
 // ---------- Elementos del DOM ----------
@@ -456,6 +457,7 @@ let configuracion = {
   autoplay: (() => { try { return localStorage.getItem(KEY_TTS_AUTO) !== 'false'; } catch (e) { return true; } })(),
   velocidad: (() => { try { return parseFloat(localStorage.getItem(KEY_TTS_RATE)) || 1.0; } catch (e) { return 1.0; } })(),
   volumen: (() => { try { return parseFloat(localStorage.getItem(KEY_TTS_VOL)) || 1.0; } catch (e) { return 1.0; } })(),
+  voz: (() => { try { const v = localStorage.getItem(KEY_TTS_VOZ); return v ? JSON.parse(v) : null; } catch (e) { return null; } })(),
 };
 
 // Estado de voz
@@ -468,6 +470,7 @@ let ultimaRespuestaRobot = '';
 let temporizadorEscritura = null;
 let avisoVocesMostrado = false;
 let enviando = false;
+let audioInteractuado = false;
 
 // ---------- Inicialización ----------
 function inicializar() {
@@ -582,6 +585,9 @@ function configurarEventos() {
     if (reconocimiento) { reconocimiento.stop(); reconocimiento = null; }
     window.speechSynthesis.cancel();
   });
+
+  // Marcar interacción de usuario para habilitar audio (bloqueado en móviles hasta el primer gesto)
+  document.addEventListener('click', () => { audioInteractuado = true; }, { once: true });
 }
 
 function autoExpandeTextarea() {
@@ -823,7 +829,17 @@ function mostrarBienvenida() {
   mensajeBienvenida.style.display = 'block';
   if (!mensajeBienvenida.parentElement) chat.appendChild(mensajeBienvenida);
   ultimaRespuestaRobot = bienvenida;
-  if (configuracion.autoplay) hablarTexto(bienvenida);
+  if (configuracion.autoplay) {
+    hablarTexto(bienvenida);
+    // Si el navegador bloquea el audio hasta la primera interacción (móviles), avisar discretamente
+    if (!audioInteractuado) {
+      setTimeout(() => {
+        if (window.speechSynthesis && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+          mostrarAviso('Toque en cualquier parte de la página para activar la voz de ARGON.');
+        }
+      }, 1500);
+    }
+  }
 }
 
 function reproducirBienvenida() {
@@ -954,13 +970,21 @@ function configurarVozTTS() {
     const voces = window.speechSynthesis.getVoices();
     const espanolas = voces.filter(v => v.lang.startsWith('es'));
     let elegida = null;
-    const preferidas = ['Google español', 'Microsoft Helena', 'Apple Monica'];
-    for (const p of preferidas) {
-      elegida = espanolas.find(v => v.name.toLowerCase().includes(p.toLowerCase()));
-      if (elegida) break;
+    // Primero intentar restaurar la voz guardada por nombre y lang
+    if (configuracion.voz) {
+      elegida = voces.find(v => v.name === configuracion.voz.name && v.lang === configuracion.voz.lang);
+    }
+    if (!elegida) {
+      const preferidas = ['Google español', 'Microsoft Helena', 'Apple Monica'];
+      for (const p of preferidas) {
+        elegida = espanolas.find(v => v.name.toLowerCase().includes(p.toLowerCase()));
+        if (elegida) break;
+      }
     }
     if (!elegida && espanolas.length) elegida = espanolas[0];
     configuracion.voz = elegida;
+    // Persistir la voz elegida para no tener que volver a detectarla en cada recarga
+    try { if (elegida) localStorage.setItem(KEY_TTS_VOZ, JSON.stringify({ name: elegida.name, lang: elegida.lang })); } catch (e) { /* sin almacenamiento */ }
   };
   cargarVoces();
   // Reintentar periódicamente mientras no haya voz española (el navegador las carga de forma asíncrona)
@@ -1075,6 +1099,10 @@ const RESPUESTAS_ARGON = {
     'Son las {hora}.',
     'Marca el reloj las {hora}.'
   ],
+  fecha: [
+    'Hoy es {fecha}, señor.',
+    'Estamos a {fecha}.'
+  ],
   ayuda: [
     'Puedo conversar con usted, responder dudas y hablar por voz. Dígame qué necesita.',
     'Estoy a su servicio. Sólo tiene que decírmelo.'
@@ -1116,6 +1144,47 @@ function horaHablada() {
   return numeros[hHablada] + ' ' + minTexto + ' ' + periodo;
 }
 
+function fechaHablada() {
+  const ahora = new Date();
+  const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const numeros = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+  const decenas = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+  const unidades = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
+  const centenas = ['', 'cien', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+
+  const numeroPalabras = (n) => {
+    if (n < 20) return numeros[n];
+    if (n < 100) {
+      const d = Math.floor(n / 10);
+      const u = n % 10;
+      return u === 0 ? decenas[d] : decenas[d] + ' y ' + unidades[u];
+    }
+    if (n < 1000) {
+      const c = Math.floor(n / 100);
+      const r = n % 100;
+      const base = c === 1 ? 'ciento' : centenas[c];
+      return r === 0 ? base : base + ' ' + numeroPalabras(r);
+    }
+    if (n < 2000) {
+      const r = n % 1000;
+      return r === 0 ? 'mil' : 'mil ' + numeroPalabras(r);
+    }
+    const m = Math.floor(n / 1000);
+    const r = n % 1000;
+    const parteMiles = m === 1 ? 'mil' : numeroPalabras(m) + ' mil';
+    if (r === 0) return parteMiles;
+    const parteResto = r < 100 ? ' ' + numeroPalabras(r) : ' ' + numeroPalabras(r);
+    return parteMiles + parteResto;
+  };
+
+  const dia = dias[ahora.getDay()];
+  const num = ahora.getDate();
+  const mes = meses[ahora.getMonth()];
+  const anio = ahora.getFullYear();
+  return dia + ' ' + num + ' de ' + mes + ' de ' + numeroPalabras(anio);
+}
+
 function respuestaSimulada(mensaje) {
   const m = mensaje.toLowerCase();
   let categoria = 'default';
@@ -1123,12 +1192,14 @@ function respuestaSimulada(mensaje) {
   else if (/(qui[eé]n eres|soy argon|mayordomo|quien es usted)/.test(m)) categoria = 'quien';
   else if (/(cómo está|como esta|est[eá]s bien|todo bien)/.test(m)) categoria = 'bien';
   else if (/(hora|qué hora|que hora|reloj|son las)/.test(m)) categoria = 'hora';
+  else if (/(fecha|qué día|que día|qué fecha|que fecha|hoy|día de hoy|dia de hoy)/.test(m)) categoria = 'fecha';
   else if (/(ayuda|qué puede|que puede|servir|funciona)/.test(m)) categoria = 'ayuda';
   else if (/(gracias|thank|se lo agradece)/.test(m)) categoria = 'gracias';
   else if (/(adiós|adios|hasta|luego|nos vemos|chao)/.test(m)) categoria = 'adios';
 
   let plantilla = RESPUESTAS_ARGON[categoria][Math.floor(Math.random() * RESPUESTAS_ARGON[categoria].length)];
   if (categoria === 'hora') plantilla = plantilla.replace('{hora}', horaHablada());
+  if (categoria === 'fecha') plantilla = plantilla.replace('{fecha}', fechaHablada());
   return plantilla;
 }
 
@@ -1284,6 +1355,8 @@ function limpiarChat() {
   const sesion = sesiones.find(s => s.id === sesionActivaId);
   if (sesion) {
     sesion.mensajes = [];
+    sesion.nombre = 'Nueva sesión';
+    tituloSesion.textContent = 'Nueva sesión';
     ultimaRespuestaRobot = '';
     guardarSesiones();
   }
