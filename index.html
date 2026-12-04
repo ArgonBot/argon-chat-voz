@@ -745,7 +745,7 @@ function nombreDeSesion(texto) {
 function guardarMensaje(rol, textoMsg) {
   const sesion = sesiones.find(s => s.id === sesionActivaId);
   if (!sesion) return;
-  const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
   sesion.mensajes.push({ rol, texto: textoMsg, hora, ts: Date.now() });
   if (rol === 'usuario' && sesion.nombre === 'Nueva sesión') {
     sesion.nombre = nombreDeSesion(textoMsg);
@@ -847,7 +847,7 @@ function aplicarRespuestaRobot(div, textoPlano, { hora = null, scroll = true, gu
 }
 
 function nuevaHora() {
-  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
 }
 
 function resaltarCodigo(contenedor) {
@@ -1186,8 +1186,7 @@ const RESPUESTAS_ARGON = {
   ],
   ayuda: [
     'Puedo conversar con usted, responder dudas y hablar por voz. Dígame qué necesita.',
-    'Estoy a su servicio. Sólo tiene que decírmelo.',
-    'Puedo mostrarle ejemplos de código si lo necesita. Aquí tiene uno:\n```\nfunction saludar(nombre) {\n  return `Buenos días, ${nombre}`;\n}\n```'
+    'Estoy a su servicio. Sólo tiene que decírmelo.'
   ],
   gracias: [
     'A usted. Quedo atento a lo que necesite.',
