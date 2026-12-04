@@ -376,20 +376,20 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/index.min.js"></script>
 <script>
 /* ========================================================================
    ARGON — Chat por voz (voice-to-voice con transcripci&oacute;n)
    ========================================================================
    Personalidad de ARGON (system prompt interno, guía el simulador y la API real):
-   "Eres ARGON, el mayordomo digital del señor. Habla en espa&ntilde;ol neutro,
-   formal, de usted. Usa 'señor' s&oacute;lo de vez en cuando (m&aacute;ximo una
+   "Eres ARGON, el mayordomo digital del señor. Habla en español neutro,
+   formal, de usted. Usa 'señor' solo de vez en cuando (máximo una
    vez por respuesta, a menudo cero). Responde siempre en 1 a 3 oraciones, sin
    listas, sin markdown, sin emojis, sin URLs, sin rutas, sin comandos y sin
-   c&oacute;digo. Los n&uacute;meros, horas y s&iacute;mbolos díselos como se los
-   dir&iacute;a de voz. Sé cortés, breve y directo. No prometas, hazlo.
+   código. Los números, horas y símbolos díselos como se los
+   diría de voz. Sé cortés, breve y directo. No prometas, hazlo.
    Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elige lo razonable
-   y dilo qu&eacute; elegiste."
+   y dilo qué elegiste."
    ======================================================================== */
 
 const STORAGE_PREFIX = 'argon_v1';
@@ -454,7 +454,7 @@ function inicializar() {
 function aplicarTema(tema) {
   document.documentElement.setAttribute('data-tema', tema);
   btnTema.title = tema === 'oscuro' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
-  btnTema.textContent = tema === 'oscuro' ? '&#9728;' : '&#9789;';
+  btnTema.textContent = tema === 'oscuro' ? '☀' : '☽';
   localStorage.setItem(KEY_TEMA, tema);
   const hl = document.getElementById('highlightCss');
   if (hl) hl.href = tema === 'claro'
@@ -577,7 +577,6 @@ function guardarSesiones() {
 function renderListaSesiones() {
   listaSesiones.innerHTML = '';
   if (sesiones.length === 0) {
-    listaSesiones.appendChild(document.createTextNode(''));
     const v = document.createElement('div');
     v.className = 'sesion-vacia';
     v.textContent = 'Sin sesiones previas';
@@ -712,6 +711,7 @@ function mostrarBienvenida() {
   const bienvenida = 'Buenos días. Soy ARGON, su mayordomo digital. ¿En qué puedo servirle hoy?';
   mensajeBienvenida.textContent = bienvenida;
   mensajeBienvenida.style.display = 'block';
+  if (!mensajeBienvenida.parentElement) chat.appendChild(mensajeBienvenida);
   if (configuracion.autoplay) hablarTexto(bienvenida);
 }
 
@@ -838,7 +838,7 @@ function configurarVozTTS() {
     const espanolas = voces.filter(v => v.lang.startsWith('es'));
     let elegida = null;
     // Preferir voces naturales conocidas de español
-    const preferidas = ['Google espa&ntilde;ol', 'Microsoft Helena', 'Apple Monica', 'Google español', 'Microsoft Helena', 'Apple Monica'];
+    const preferidas = ['Google español', 'Microsoft Helena', 'Apple Monica'];
     for (const p of preferidas) {
       elegida = espanolas.find(v => v.name.toLowerCase().includes(p.toLowerCase()));
       if (elegida) break;
@@ -953,8 +953,14 @@ function horaHablada() {
     if (h > 12) hHablada = h - 12;
     periodo = h < 12 ? 'de la mañana' : h < 20 ? 'de la tarde' : 'de la noche';
   }
-  const min = m === 0 ? 'en punto' : m < 10 ? 'y ' + m : 'y ' + m;
-  return hHablada + ' ' + min + ' ' + periodo;
+  const numeros = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve', 'treinta', 'treinta y uno', 'treinta y dos', 'treinta y tres', 'treinta y cuatro', 'treinta y cinco', 'treinta y seis', 'treinta y siete', 'treinta y ocho', 'treinta y nueve', 'cuarenta', 'cuarenta y uno', 'cuarenta y dos', 'cuarenta y tres', 'cuarenta y cuatro', 'cuarenta y cinco', 'cuarenta y seis', 'cuarenta y siete', 'cuarenta y ocho', 'cuarenta y nueve', 'cincuenta', 'cincuenta y uno', 'cincuenta y dos', 'cincuenta y tres', 'cincuenta y cuatro', 'cincuenta y cinco', 'cincuenta y seis', 'cincuenta y siete', 'cincuenta y ocho', 'cincuenta y nueve'];
+  let minTexto;
+  if (m === 0) minTexto = 'en punto';
+  else if (m === 15) minTexto = 'y cuarto';
+  else if (m === 30) minTexto = 'y media';
+  else if (m === 45) minTexto = 'y tres cuartos';
+  else minTexto = 'y ' + numeros[m];
+  return hHablada + ' ' + minTexto + ' ' + periodo;
 }
 
 function respuestaSimulada(mensaje) {
