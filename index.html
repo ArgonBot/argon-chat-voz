@@ -332,10 +332,6 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   transition: opacity 0.3s ease; max-width: 90%; text-align: center;
 }
 #aviso.visible { opacity: 1; }
-.insignia { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 8px; margin-left: 6px; }
-.insignia.escuchando { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); }
-.insignia.pensando { background: rgba(99,102,241,0.15); color: var(--accent); border: 1px solid rgba(99,102,241,0.35); }
-.insignia.hablando { background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.35); }
 .markdown-robot pre code { white-space: pre-wrap; word-break: break-word; }
 </style>
 </head>
@@ -387,8 +383,10 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
     <button id="btnLimpiarChat" title="Limpiar chat" aria-label="Limpiar chat de la sesión actual" type="button">Limpiar chat</button>
   </div>
   <div class="controles-tts">
-    <input type="checkbox" id="switchAutoplay" checked role="switch" aria-checked="true">
-    <span class="palanca"></span>
+    <div class="switch">
+      <input type="checkbox" id="switchAutoplay" checked role="switch" aria-checked="true">
+      <span class="palanca"></span>
+    </div>
     <label for="switchAutoplay" class="switch-label">Reproducir respuestas automáticamente</label>
     <button id="btnRepetir" class="btn-icon" title="Repetir última respuesta" aria-label="Repetir última respuesta de ARGON">🔁</button>
     <label for="rangeVelocidad" class="label-range">Velocidad</label>
@@ -735,8 +733,9 @@ function sanitizarHTML(htmlStr) {
 }
 
 function formatearRobot(textoMsg) {
-  if (typeof marked === 'undefined') return escaparHTML(textoMsg);
-  try { return sanitizarHTML(marked.parse(textoMsg)); } catch (e) { return escaparHTML(textoMsg); }
+  // Las respuestas de ARGON son texto plano (1-3 oraciones, sin markdown): se escapan y se muestran literales.
+  // marked.js queda disponible por si la API real lo necesita en el futuro.
+  return escaparHTML(textoMsg);
 }
 
 function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {

@@ -18,9 +18,10 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 12. Corregir defectos de la revisión 11: `.msg.usuario .hora` en blanco (#ffffff) para alcanzar 4,5:1 en tema claro sobre fondo índigo (#4338ca), `configurarVozTTS` y `seleccionarVoz` avisan con `mostrarAviso` si no hay voces en español después de 10s polling o al hablar, clase `.msg.sistema` ahora tiene reglas CSS propias (fondo transparente, sin borde, centrado, opacidad 0.85) para que la bienvenida tenga contenedor visual, aviso visible si el navegador no tiene SpeechRecognition (Firefox), hora en burbuja de escritura escapada con `escaparHTML`, `#aviso` con solo `role="alert"` (quitó `aria-live` redundante), indentación corregida en `detenerReconocimiento`, `scrollAlFinal` solo al terminar la escritura progresiva (no por cada carácter).
 13. Corregir defectos de la revisión 12 (revisor independiente): `resaltarCodigo` guarda con `if (typeof hljs === 'undefined') return;` para no lanzar ReferenceError si el CDN de highlight.js falla, `window.speechSynthesis.onvoiceschanged` encadena cualquier listener previo en lugar de sobrescribirlo, `<label for="switchAutoplay">` en lugar de `<span for>` inútil para asociación semántica correcta, `enviarMensaje` detiene `temporizadorEscritura` y remueve burbuja `.msg.escribiendo` al iniciar para no dejar respuestas a medio escribir.
 14. Corregir defectos de la revisión 13 (revisor independiente): quitar `<label class="switch">` envolvente vacío del interruptor autoplay (quedó solo `<label for="switchAutoplay">` con `role="switch"`+`aria-checked` en el input), añadir `aria-live="polite"` a `#chat` para que lectores de pantalla anuncien nuevos mensajes, flag `enviando` en `enviarMensaje` para serializar envíos y evitar burbujas de escritura superpuestas, mover estilos inline de labels velocidad/volumen a clase CSS `.label-range`, añadir `integrity` y `crossorigin="anonymous"` a scripts CDN de marked.js y highlight.js, límite `MAX_SESIONES=50` en localStorage para evitar llenarlo, botón "Limpiar chat" que vacía mensajes de la sesión actual sin borrarla.
-15. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado.
-16. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
-17. Verificar que la URL cargue y responder al señor.
+15. Corregir defectos de la revisión 14 (revisor independiente): envolver el interruptor auto-play en `<div class="switch">` para que `.switch input { opacity: 0 }` oculte el checkbox nativo y `.palanca` se posicione junto a la etiqueta (switch funcional en Chrome y Safari móvil), eliminar clases CSS `.insignia` no usadas (código muerto), `formatearRobot` devuelve texto plano escapado en lugar de `marked.parse` (respuestas de ARGON sin markdown, alineado con la personalidad), marcar `git branch --set-upstream-to=origin/master` para tracking de futuros pushes.
+16. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado y upstream tracking.
+17. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
+18. Verificar que la URL cargue y responder al señor.
 
 ## Criterios de aceptación (verificables)
 - `index.html` existe en `~/trabajo/argon-chat-voz` y es HTML válido.
@@ -28,7 +29,7 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 - Transcripción en tiempo real mientras habla; al detenerse, envía automáticamente al chat.
 - Idioma español (es-AR/es-ES) con fallback es-ES.
 - Errores manejados: sin micrófono, permiso denegado, red, sin coincidencia.
-- Burbujas usuario (derecha) / ARGON (izquierda); renderizado markdown con marked.js y código con highlight.js.
+- Burbujas usuario (derecha) / ARGON (izquierda); respuestas de ARGON como texto plano escapado (sin markdown, alineado con la personalidad: sin listas/emojis/código/URL en voz); marked.js y highlight.js quedan disponibles por si la API real los necesita.
 - Historial lateral con sesiones en localStorage (persiste al recargar).
 - Auto-scroll al último mensaje.
 - Indicadores "escuchando...", "pensando...", "hablando...".
