@@ -44,6 +44,8 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 38. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
 39. Verificar que la URL cargue y responder al señor.
 40. Defecto de la revisión 20: la bienvenida de ARGON no aparecía al cargar una sesión vacía porque `cargarSesionEnChat` hacía `chat.innerHTML = ''` (eliminando `#mensajeBienvenida` del DOM) y luego solo asignaba `textContent`/`style.display` sin reinsertarlo. Se reemplaza por una llamada a `mostrarBienvenida()`, que ya reinserta el elemento si no está en el DOM (`if (!mensajeBienvenida.parentElement) chat.appendChild(...)`).
+41. Defecto de la revisión 21: escapes Unicode residuales (`\u00bf`, `\u00e1`, `\u00f3`) en `eliminarSesion`, `respuestaIAReal` y `limpiarChat` reemplazados por caracteres UTF-8 directos (`¿`, `á`, `ó`), para mantener coherencia con la corrección de ronda 19.
+42. Defecto de la revisión 21: en `escribirProgreso`, el callback `onComplete` se envuelve en try/finally que siempre llama `resolve()`, garantizando que el Promise nunca quede pendiente y que el `finally` de `enviarMensaje` restablezca `enviando = false` aunque falle el renderizado final de la burbuja.
 
 ## Criterios de aceptación (verificables)
 - `index.html` existe en `~/trabajo/argon-chat-voz` y es HTML válido.

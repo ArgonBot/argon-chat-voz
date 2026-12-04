@@ -671,7 +671,7 @@ function seleccionarSesion(id) {
 }
 
 function eliminarSesion(id) {
-  if (!confirm('\u00bfEst\u00e1 seguro de que quiere eliminar esta sesi\u00f3n? Se perder\u00e1n sus mensajes.')) return;
+  if (!confirm('¿Está seguro de que quiere eliminar esta sesión? Se perderán sus mensajes.')) return;
   sesiones = sesiones.filter(s => s.id !== id);
   if (sesionActivaId === id) {
     sesionActivaId = sesiones.length ? sesiones[0].id : null;
@@ -1170,7 +1170,7 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
     });
     clearTimeout(timeout);
 
-    if (!resp.ok) throw new Error('OpenAI respondi\u00f3 ' + resp.status);
+    if (!resp.ok) throw new Error('OpenAI respondió ' + resp.status);
 
     let texto = '';
     const reader = resp.body.getReader();
@@ -1246,20 +1246,25 @@ async function enviarMensaje(contenido) {
     const cuerpo = burbujaEscribiendo.querySelector('.cuerpo-escribiendo');
     await new Promise(resolve => {
       escribirProgreso(cuerpo, respuesta, 22, () => {
-        // Renderizar markdown al terminar la escritura progresiva
-        cuerpo.innerHTML = formatearRobot(respuesta);
-        burbujaEscribiendo.className = 'msg robot';
-        resaltarCodigo(burbujaEscribiendo);
-        scrollAlFinal();
-        ultimaRespuestaRobot = respuesta;
-        guardarMensaje('robot', respuesta);
-        // Si no hay nada que hablar o no hay TTS, dejar el estado inactivo
-        if (configuracion.autoplay && respuesta && respuesta.trim() && window.speechSynthesis) {
-          hablarTexto(respuesta);
-        } else {
-          setEstado('inactivo');
+        try {
+          // Renderizar markdown al terminar la escritura progresiva
+          cuerpo.innerHTML = formatearRobot(respuesta);
+          burbujaEscribiendo.className = 'msg robot';
+          resaltarCodigo(burbujaEscribiendo);
+          scrollAlFinal();
+          ultimaRespuestaRobot = respuesta;
+          guardarMensaje('robot', respuesta);
+          // Si no hay nada que hablar o no hay TTS, dejar el estado inactivo
+          if (configuracion.autoplay && respuesta && respuesta.trim() && window.speechSynthesis) {
+            hablarTexto(respuesta);
+          } else {
+            setEstado('inactivo');
+          }
+        } finally {
+          // Garantizar que el Promise se resuelva aunque falle el renderizado,
+          // para que el finally de enviarMensaje siempre restablezca enviando = false
+          resolve();
         }
-        resolve();
       });
     });
   } catch (e) {
@@ -1273,7 +1278,7 @@ async function enviarMensaje(contenido) {
 
 function limpiarChat() {
   if (enviando) return;
-  if (!confirm('\u00bfEst\u00e1 seguro de que quiere limpiar el chat de esta sesi\u00f3n? Se borrar\u00e1n todos los mensajes.')) return;
+  if (!confirm('¿Está seguro de que quiere limpiar el chat de esta sesión? Se borrarán todos los mensajes.')) return;
   chat.innerHTML = '';
   mostrarBienvenida();
   const sesion = sesiones.find(s => s.id === sesionActivaId);
