@@ -308,6 +308,13 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 
 /* Utilidades */
 .oculto { display: none !important; }
+#aviso {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.8); color: #fff; padding: 8px 14px; border-radius: 8px;
+  font-size: 14px; z-index: 100; opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease; max-width: 90%; text-align: center;
+}
+#aviso.visible { opacity: 1; }
 .insignia { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 8px; margin-left: 6px; }
 .insignia.escuchando { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); }
 .insignia.pensando { background: rgba(99,102,241,0.15); color: var(--accent); border: 1px solid rgba(99,102,241,0.35); }
@@ -671,8 +678,8 @@ function escaparHTML(str) {
 }
 
 function formatearRobot(textoMsg) {
-  // marked renderiza texto plano de forma segura tras escapar HTML.
-  return marked.parse(escaparHTML(textoMsg));
+  // marked renderiza el markdown de forma segura (escapa HTML peligroso por sí mismo).
+  return marked.parse(textoMsg);
 }
 
 function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {
@@ -738,7 +745,7 @@ function iniciarReconocimiento() {
 function iniciarReconocimientoConIdioma(lang) {
   if (!tieneReconocimiento()) {
     mostrarEstado('error');
-    alert('Su navegador no soporta el reconocimiento de voz. Pruebe en Chrome, Edge o Safari.');
+    mostrarAviso('Su navegador no soporta el reconocimiento de voz. Pruebe en Chrome, Edge o Safari.');
     return;
   }
   if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -807,14 +814,14 @@ function iniciarReconocimientoConIdioma(lang) {
       case 'audio-capture': msg = 'No se pudo capturar el audio del micrófono.'; break;
       case 'not-allowed': msg = 'Permiso del micrófono denegado.'; break;
     }
-    setTimeout(() => alert(msg), 50);
+    setTimeout(() => mostrarAviso(msg), 50);
   };
 
   try { reconocimiento.start(); } catch (e) {
     escuchando = false;
     btnHablar.classList.remove('activo');
     setEstado('inactivo');
-    alert('No se pudo iniciar el reconocimiento de voz.');
+    mostrarAviso('No se pudo iniciar el reconocimiento de voz.');
   }
 }
 
@@ -888,7 +895,10 @@ function procesarColaTTS() {
 }
 
 function hablarTexto(textoMsg) {
-  if (!window.speechSynthesis) return;
+  if (!window.speechSynthesis) {
+    setEstado('inactivo');
+    return;
+  }
   window.speechSynthesis.cancel();
   colaTTS = [];
   habladoActualmente = false;
@@ -960,7 +970,7 @@ function horaHablada() {
   else if (m === 30) minTexto = 'y media';
   else if (m === 45) minTexto = 'y tres cuartos';
   else minTexto = 'y ' + numeros[m];
-  return hHablada + ' ' + minTexto + ' ' + periodo;
+  return numeros[hHablada] + ' ' + minTexto + ' ' + periodo;
 }
 
 function respuestaSimulada(mensaje) {
@@ -996,7 +1006,8 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + API_KEY,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Accept': 'text/event-stream'
       },
       body: JSON.stringify({
         model: 'gpt-4o-mini',
@@ -1071,6 +1082,9 @@ async function enviarMensaje(contenido) {
     burbujaEscribiendo.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + nuevaHora() + '</span></div><div class="cuerpo cuerpo-escribiendo"></div>';
     const cuerpo = burbujaEscribiendo.querySelector('.cuerpo-escribiendo');
     escribirProgreso(cuerpo, respuesta, 22, () => {
+      // Renderizar markdown al terminar la escritura progresiva
+      cuerpo.innerHTML = formatearRobot(respuesta);
+      resaltarCodigo(burbujaEscribiendo);
       ultimaRespuestaRobot = respuesta;
       if (configuracion.autoplay) {
         hablarTexto(respuesta);
@@ -1126,8 +1140,17 @@ function setEstado(estado) {
 
 function mostrarEstado(estado) { setEstado(estado); }
 
+function mostrarAviso(msg, duracion = 4000) {
+  const aviso = document.getElementById('aviso');
+  if (!aviso) return;
+  aviso.textContent = msg;
+  aviso.classList.add('visible');
+  setTimeout(() => { aviso.classList.remove('visible'); }, duracion);
+}
+
 // ---------- Arranque ----------
 inicializar();
 </script>
+<div id="aviso" role="alert" aria-live="polite"></div>
 </body>
 </html>
