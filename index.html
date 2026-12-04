@@ -213,6 +213,18 @@ aside.sidebar {
 .msg.robot pre { margin: 8px 0 0; border-radius: 8px; overflow: auto; }
 .msg.robot pre code { display: block; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
 .msg.robot p { margin: 0; }
+.msg.sistema {
+  align-self: center;
+  text-align: center;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 10px 0;
+  font-size: 13px;
+  color: var(--text);
+  max-width: 100%;
+  opacity: 0.85;
+}
 .msg.escribir { align-self: flex-start; background: var(--bot-bg); color: var(--text); border: 1px solid var(--bot-border); border-bottom-left-radius: 4px; opacity: 0.85; }
 .cursor { display: inline-block; width: 8px; height: 1em; background: var(--accent); animation: parpadeo 1s step-end infinite; vertical-align: middle; margin-left: 2px; }
 @keyframes parpadeo { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
@@ -226,7 +238,7 @@ aside.sidebar {
 .remitente { font-size: 11px; font-weight: 700; opacity: 0.75; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
 .msg.usuario .remitente { color: rgba(255,255,255,0.8); }
 .msg.robot .remitente { color: var(--accent); }
-.msg.usuario .hora { font-size: 11px; color: var(--text); margin-left: auto; }
+.msg.usuario .hora { font-size: 11px; color: #ffffff; margin-left: auto; }
 .msg.robot .hora { font-size: 11px; color: var(--text); margin-left: auto; }
 
 .transcripcion {
@@ -452,6 +464,7 @@ let colaTTS = [];
 let habladoActualmente = false;
 let ultimaRespuestaRobot = '';
 let temporizadorEscritura = null;
+let avisoVocesMostrado = false;
 
 // ---------- Inicialización ----------
 function inicializar() {
@@ -464,6 +477,7 @@ function inicializar() {
   if (!tieneReconocimiento()) {
     btnHablar.disabled = true;
     btnHablar.setAttribute('aria-label', 'Reconocimiento de voz no disponible');
+    mostrarAviso('Su navegador no soporta el reconocimiento de voz. Puede escribir sus mensajes en el campo de texto.');
   }
 }
 
@@ -888,9 +902,9 @@ function detenerReconocimiento() {
     reconocimiento = null;
   }
   escuchando = false;
-    btnHablar.classList.remove('activo');
-    btnHablar.title = 'Hablar';
-    btnHablar.setAttribute('aria-label', 'Activar reconocimiento de voz');
+  btnHablar.classList.remove('activo');
+  btnHablar.title = 'Hablar';
+  btnHablar.setAttribute('aria-label', 'Activar reconocimiento de voz');
   transcripcion.classList.remove('activa');
   setEstado('inactivo');
 }
@@ -917,7 +931,13 @@ function configurarVozTTS() {
     cargarVoces();
   }, 300);
   // Detener el polling después de 10 s: a esa altura ya deberían haber llegado las voces
-  setTimeout(() => clearInterval(intervalo), 10000);
+  setTimeout(() => {
+    clearInterval(intervalo);
+    if (!configuracion.voz && !avisoVocesMostrado) {
+      avisoVocesMostrado = true;
+      mostrarAviso('No hay voces en español disponibles en este navegador. Las respuestas se leerán con la voz por defecto del sistema.');
+    }
+  }, 10000);
   if (window.speechSynthesis.onvoiceschanged !== undefined) {
     window.speechSynthesis.onvoiceschanged = cargarVoces;
   }
@@ -939,7 +959,11 @@ function seleccionarVoz(utterance) {
     utterance.voice = configuracion.voz;
     utterance.lang = configuracion.voz.lang || 'es-AR';
   } else {
-    // Fallback: voz por defecto del sistema en español (sin avisar prematuramente)
+    if (!avisoVocesMostrado) {
+      avisoVocesMostrado = true;
+      mostrarAviso('No hay voces en español disponibles en este navegador. Las respuestas se leerán con la voz por defecto del sistema.');
+    }
+    // Fallback: voz por defecto del sistema en español
     utterance.lang = 'es-AR';
   }
 }
@@ -1148,7 +1172,7 @@ async function enviarMensaje(contenido) {
   // Burbuja temporal de ARGON mientras escribe
   const burbujaEscribiendo = document.createElement('div');
   burbujaEscribiendo.className = 'msg robot escribir';
-  burbujaEscribiendo.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + nuevaHora() + '</span></div><span class="cursor">▋</span>';
+  burbujaEscribiendo.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + escaparHTML(nuevaHora()) + '</span></div><span class="cursor">▋</span>';
   chat.appendChild(burbujaEscribiendo);
   scrollAlFinal();
 
@@ -1158,13 +1182,14 @@ async function enviarMensaje(contenido) {
     const respuesta = await obtenerRespuesta(mensaje, historial);
 
     // Escritura progresiva (streaming simulado)
-    burbujaEscribiendo.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + nuevaHora() + '</span></div><div class="cuerpo cuerpo-escribiendo"></div>';
+    burbujaEscribiendo.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + escaparHTML(nuevaHora()) + '</span></div><div class="cuerpo cuerpo-escribiendo"></div>';
     const cuerpo = burbujaEscribiendo.querySelector('.cuerpo-escribiendo');
     escribirProgreso(cuerpo, respuesta, 22, () => {
       // Renderizar markdown al terminar la escritura progresiva
       cuerpo.innerHTML = formatearRobot(respuesta);
       burbujaEscribiendo.className = 'msg robot';
       resaltarCodigo(burbujaEscribiendo);
+      scrollAlFinal();
       ultimaRespuestaRobot = respuesta;
       guardarMensaje('robot', respuesta);
       // Si no hay nada que hablar o no hay TTS, dejar el estado inactivo
@@ -1198,7 +1223,6 @@ function escribirProgreso(elemento, textoCompleto, velocidadMs, onComplete) {
     }
     elemento.insertBefore(document.createTextNode(textoCompleto[i]), cursor);
     i++;
-    scrollAlFinal();
   }, velocidadMs);
 }
 
@@ -1230,6 +1254,6 @@ function mostrarAviso(msg, duracion = 4000) {
 // ---------- Arranque ----------
 inicializar();
 </script>
-<div id="aviso" role="alert" aria-live="polite"></div>
+<div id="aviso" role="alert"></div>
 </body>
 </html>
