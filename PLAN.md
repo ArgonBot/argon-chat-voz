@@ -10,9 +10,10 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 4. Corregir defectos de la revisión 3: `*/` huérfano (SyntaxError), `obtenerRespuesta` duplicado, entidades HTML en respuestas del simulador, bienvenida no reproducida/oculta, orden de inicialización TTS, fallback de idioma en `not-allowed`, estado "pensando" congelado sin TTS, `horaHablada` incorrecto, accesibilidad TTS (role/aria-checked/aria-valuenow).
 5. Corregir defectos de la revisión 4: highlight.js URL (`lib/index.min.js`), bienvenida reinsertada en el DOM, btnTema caracteres literales, entidades limpiadas en configurarVozTTS y comentarios, horaHablada minutos en palabras, text node vacío eliminado.
 6. Corregir defectos de la revisión 5: markdown real (`formatearRobot` sin escapar antes de `marked`; `escribirProgreso` renderiza HTML al completar), estado 'pensando' siempre vuelve a 'inactivo' incluso sin TTS, `horaHablada` horas en palabras (doce no 12), toast no bloqueante en lugar de `alert`, header `Accept: text/event-stream` en API real.
-7. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado.
-8. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
-9. Verificar que la URL cargue y responder al señor.
+7. Corregir defectos de la revisión 6: bienvenida oculta al agregar primer mensaje real y al cargar sesión con mensajes, controles TTS sincronizados con localStorage al iniciar, estado 'inactivo' garantizado cuando TTS no arranca, `aria-label` sin entidades HTML, texto de usuario sin markdown (literal), botón Enviar deshabilitado mientras el textarea esté vacío.
+8. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado.
+9. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
+10. Verificar que la URL cargue y responder al señor.
 
 ## Criterios de aceptación (verificables)
 - `index.html` existe en `~/trabajo/argon-chat-voz` y es HTML válido.

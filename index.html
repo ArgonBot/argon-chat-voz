@@ -456,6 +456,7 @@ function inicializar() {
   configurarEventos();
   configurarVozTTS();
   reproducirBienvenida();
+  actualizarEstadoEnviar();
 }
 
 function aplicarTema(tema) {
@@ -504,7 +505,10 @@ function configurarEventos() {
       enviarMensaje(texto.value);
     }
   });
-  texto.addEventListener('input', autoExpandeTextarea);
+  texto.addEventListener('input', () => {
+    autoExpandeTextarea();
+    actualizarEstadoEnviar();
+  });
 
   // Hablar
   btnHablar.addEventListener('click', toggleReconocimiento);
@@ -529,6 +533,14 @@ function configurarEventos() {
     if (ultimaRespuestaRobot) hablarTexto(ultimaRespuestaRobot);
   });
 
+  // Sincronizar controles TTS con lo guardado en localStorage al iniciar
+  switchAutoplay.checked = configuracion.autoplay;
+  switchAutoplay.setAttribute('aria-checked', configuracion.autoplay);
+  rangeVelocidad.value = configuracion.velocidad;
+  rangeVelocidad.setAttribute('aria-valuenow', configuracion.velocidad);
+  rangeVolumen.value = configuracion.volumen;
+  rangeVolumen.setAttribute('aria-valuenow', configuracion.volumen);
+
   // Cierre limpio
   window.addEventListener('beforeunload', () => {
     if (reconocimiento) { reconocimiento.stop(); reconocimiento = null; }
@@ -539,6 +551,10 @@ function configurarEventos() {
 function autoExpandeTextarea() {
   texto.style.height = 'auto';
   texto.style.height = Math.min(texto.scrollHeight, 130) + 'px';
+}
+
+function actualizarEstadoEnviar() {
+  btnEnviar.disabled = !texto.value.trim();
 }
 
 // ---------- Sesiones (localStorage) ----------
@@ -594,7 +610,7 @@ function renderListaSesiones() {
     const div = document.createElement('div');
     div.className = 'sesion' + (s.id === sesionActivaId ? ' activa' : '');
     div.innerHTML = '<div class="punto"></div><span>' + escaparHTML(s.nombre) + '</span>' +
-      '<button class="sesion-btn-eliminar" title="Eliminar sesi&oacute;n" aria-label="Eliminar sessi&oacute;n ' + escaparHTML(s.nombre) + '">&times;</button>';
+      '<button class="sesion-btn-eliminar" title="Eliminar sesión" aria-label="Eliminar sesión ' + escaparHTML(s.nombre) + '">&times;</button>';
     div.addEventListener('click', (e) => {
       if (e.target.closest('.sesion-btn-eliminar')) return;
       seleccionarSesion(s.id);
@@ -685,7 +701,12 @@ function formatearRobot(textoMsg) {
 function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {
   const div = document.createElement('div');
   div.className = 'msg usuario';
-  div.innerHTML = '<div class="remitente"><span class="avatar">U</span><span>Usted</span><span class="hora">' + (hora || nuevaHora()) + '</span></div>' + formatearRobot(textoMsg);
+  // El texto del usuario se muestra literal (no markdown): escapa y usa textContent.
+  const cuerpo = document.createElement('div');
+  cuerpo.textContent = textoMsg;
+  div.innerHTML = '<div class="remitente"><span class="avatar">U</span><span>Usted</span><span class="hora">' + (hora || nuevaHora()) + '</span></div>';
+  div.appendChild(cuerpo);
+  ocultarBienvenida();
   chat.appendChild(div);
   if (guardar) guardarMensaje('usuario', textoMsg);
   scrollAlFinal();
@@ -698,6 +719,7 @@ function agregarMensajeRobot(textoPlano, guardar = true, hora = null) {
   div.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + (hora || nuevaHora()) + '</span></div>' + formatearRobot(textoPlano);
   chat.appendChild(div);
   resaltarCodigo(div);
+  ocultarBienvenida();
   if (guardar) guardarMensaje('robot', textoPlano);
   scrollAlFinal();
   return div;
@@ -714,6 +736,9 @@ function resaltarCodigo(contenedor) {
 }
 
 // ---------- Bienvenida ----------
+function ocultarBienvenida() {
+  if (mensajeBienvenida) mensajeBienvenida.style.display = 'none';
+}
 function mostrarBienvenida() {
   const bienvenida = 'Buenos días. Soy ARGON, su mayordomo digital. ¿En qué puedo servirle hoy?';
   mensajeBienvenida.textContent = bienvenida;
@@ -1086,7 +1111,8 @@ async function enviarMensaje(contenido) {
       cuerpo.innerHTML = formatearRobot(respuesta);
       resaltarCodigo(burbujaEscribiendo);
       ultimaRespuestaRobot = respuesta;
-      if (configuracion.autoplay) {
+      // Si no hay nada que hablar o no hay TTS, dejar el estado inactivo
+      if (configuracion.autoplay && respuesta && respuesta.trim() && window.speechSynthesis) {
         hablarTexto(respuesta);
       } else {
         setEstado('inactivo');
