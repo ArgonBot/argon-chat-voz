@@ -300,6 +300,7 @@ button.btn-icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; dis
 }
 .switch input:checked + .palanca:before { transform: translateX(18px); }
 .switch-label { font-size: 12.5px; color: var(--text-muted); cursor: pointer; }
+.label-range { font-size: 12.5px; color: var(--text-muted); cursor: pointer; margin-right: 4px; }
 select, input[type=range] { font-size: 12.5px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; }
 input[type=range] { width: 90px; accent-color: var(--accent); }
 
@@ -371,7 +372,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
       <h3 id="tituloSesion">Nueva sesión</h3>
       <div class="estado" id="estado">Inactivo</div>
     </div>
-    <div class="chat-contenedor" id="chat" role="log" aria-label="Conversación">
+    <div class="chat-contenedor" id="chat" role="log" aria-label="Conversación" aria-live="polite">
       <div class="msg sistema" id="mensajeBienvenida" aria-live="polite"></div>
     </div>
     <div class="transcripcion" id="transcripcion" role="status" aria-live="polite"></div>
@@ -383,23 +384,22 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
     <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz">🎙️</button>
     <textarea id="texto" placeholder="Escribí su mensaje..." aria-label="Mensaje para ARGON" rows="1"></textarea>
     <button id="btnEnviar" title="Enviar mensaje" aria-label="Enviar mensaje" type="button">Enviar</button>
+    <button id="btnLimpiarChat" title="Limpiar chat" aria-label="Limpiar chat de la sesión actual" type="button">Limpiar chat</button>
   </div>
   <div class="controles-tts">
-    <label class="switch">
-      <input type="checkbox" id="switchAutoplay" checked role="switch" aria-checked="true">
-      <span class="palanca"></span>
-    </label>
+    <input type="checkbox" id="switchAutoplay" checked role="switch" aria-checked="true">
+    <span class="palanca"></span>
     <label for="switchAutoplay" class="switch-label">Reproducir respuestas automáticamente</label>
     <button id="btnRepetir" class="btn-icon" title="Repetir última respuesta" aria-label="Repetir última respuesta de ARGON">🔁</button>
-    <label for="rangeVelocidad" style="font-size:12.5px;color:var(--text-muted);margin-right:4px;">Velocidad</label>
+    <label for="rangeVelocidad" class="label-range">Velocidad</label>
     <input type="range" id="rangeVelocidad" min="0.5" max="2.0" step="0.1" value="1.0" aria-valuenow="1.0" aria-valuemin="0.5" aria-valuemax="2.0">
-    <label for="rangeVolumen" style="font-size:12.5px;color:var(--text-muted);margin-left:8px;margin-right:4px;">Volumen</label>
+    <label for="rangeVolumen" class="label-range">Volumen</label>
     <input type="range" id="rangeVolumen" min="0" max="1" step="0.05" value="1" aria-valuenow="1" aria-valuemin="0" aria-valuemax="1">
   </div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/index.min.js" integrity="sha384-DAQw5ja7aaWPqYW6UB/Wlhsamq9z7JFpaVrvw297tIbbfQeO5xwlJoALHVFHuY/e" crossorigin="anonymous"></script>
 <script>
 /* ========================================================================
    ARGON — Chat por voz (voice-to-voice con transcripción)
@@ -418,6 +418,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 const STORAGE_PREFIX = 'argon_v1';
 const KEY_SESIONES = STORAGE_PREFIX + '_sesiones';
 const KEY_ACTIVA = STORAGE_PREFIX + '_activa';
+const MAX_SESIONES = 50;
 const KEY_TEMA = STORAGE_PREFIX + '_tema';
 const KEY_TTS = STORAGE_PREFIX + '_tts';
 const KEY_TTS_AUTO = KEY_TTS + '_autoplay';
@@ -465,6 +466,7 @@ let habladoActualmente = false;
 let ultimaRespuestaRobot = '';
 let temporizadorEscritura = null;
 let avisoVocesMostrado = false;
+let enviando = false;
 
 // ---------- Inicialización ----------
 function inicializar() {
@@ -520,6 +522,7 @@ function configurarEventos() {
 
   // Enviar por botón
   btnEnviar.addEventListener('click', () => enviarMensaje(texto.value));
+  btnLimpiarChat.addEventListener('click', limpiarChat);
 
   // Enter envía, Shift+Enter salto de línea
   texto.addEventListener('keydown', (e) => {
@@ -606,6 +609,7 @@ function crearSesion() {
   const id = 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   const sesion = { id, creada: Date.now(), nombre: 'Nueva sesión', mensajes: [] };
   sesiones.unshift(sesion);
+  if (sesiones.length > MAX_SESIONES) sesiones.length = MAX_SESIONES;
   sesionActivaId = id;
   guardarSesiones();
   renderListaSesiones();
@@ -1166,6 +1170,9 @@ async function obtenerRespuesta(mensaje, historial) {
 async function enviarMensaje(contenido) {
   const mensaje = (contenido || '').trim();
   if (!mensaje) return;
+  // Serializar envíos: si ya hay uno en curso, ignorar el nuevo para evitar burbujas superpuestas
+  if (enviando) return;
+  enviando = true;
   // Cancelar escritura progresiva de una respuesta anterior para no dejar burbujas a medio escribir
   if (temporizadorEscritura) { clearInterval(temporizadorEscritura); temporizadorEscritura = null; }
   const burbujaEscribiendoAnterior = document.querySelector('.msg.escribir');
@@ -1201,6 +1208,7 @@ async function enviarMensaje(contenido) {
       scrollAlFinal();
       ultimaRespuestaRobot = respuesta;
       guardarMensaje('robot', respuesta);
+      enviando = false;
       // Si no hay nada que hablar o no hay TTS, dejar el estado inactivo
       if (configuracion.autoplay && respuesta && respuesta.trim() && window.speechSynthesis) {
         hablarTexto(respuesta);
@@ -1212,7 +1220,21 @@ async function enviarMensaje(contenido) {
     burbujaEscribiendo.remove();
     agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.');
     setEstado('inactivo');
+    enviando = false;
   }
+}
+
+function limpiarChat() {
+  if (enviando) return;
+  chat.innerHTML = '';
+  mostrarBienvenida();
+  const sesion = sesiones.find(s => s.id === sesionActivaId);
+  if (sesion) {
+    sesion.mensajes = [];
+    ultimaRespuestaRobot = '';
+    guardarSesiones();
+  }
+  scrollAlFinal();
 }
 
 function escribirProgreso(elemento, textoCompleto, velocidadMs, onComplete) {
