@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>(()=>{const t=localStorage.getItem('argon_v1_tema');const d=t||(window.matchMedia('(prefers-color-scheme: light)').matches?'claro':'oscuro');document.documentElement.setAttribute('data-tema',d);})()</script>
 <title>ARGON — Chat por voz</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css">
+<link rel="stylesheet" id="highlightCss" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css">
 <style>
 :root {
   --bg: #0b1120;
@@ -26,6 +27,25 @@
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   --transicion: 0.2s ease;
 }
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --accent: #4338ca;
+    --accent-hover: #3730a3;
+    --accent-soft: rgba(67, 56, 202, 0.10);
+    --user-bg: #4338ca;
+    --bot-bg: #ffffff;
+    --bot-border: #e2e8f0;
+    --danger: #dc2626;
+    --success: #15803d;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  }
+}
 [data-tema="claro"] {
   --bg: #f8fafc;
   --surface: #ffffff;
@@ -42,6 +62,23 @@
   --danger: #dc2626;
   --success: #15803d;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+[data-tema="oscuro"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1f2937;
+  --border: #374151;
+  --text: #e6e9ee;
+  --text-muted: #9ca3af;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-soft: rgba(99, 102, 241, 0.12);
+  --user-bg: #4f46e5;
+  --bot-bg: #1e293b;
+  --bot-border: #334155;
+  --danger: #ef4444;
+  --success: #22c55e;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { height: 100%; }
@@ -218,6 +255,10 @@ button {
   font-weight: 600; color: #fff; transition: background var(--transicion), opacity var(--transicion);
 }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+textarea#texto:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+select:focus-visible, input[type=range]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.switch input:focus-visible + .palanca { outline: 3px solid var(--accent); outline-offset: 2px; }
 button.btn-icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
 .btn-hablar { background: var(--accent); }
 .btn-hablar:hover:not(:disabled) { background: var(--accent-hover); }
@@ -286,7 +327,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
     <button class="btn-icon btn-historial" id="btnHistorial" title="Historial de sesiones">&#9776;</button>
     <button class="btn-icon btn-toggle-tema" id="btnTema" title="Cambiar tema claro/oscuro">&#9728;</button>
   </div>
-  <div class="estado" id="estado">Inactivo</div>
+  <div class="estado" id="estadoHeader">Inactivo</div>
 </header>
 
 <div class="overlay" id="overlay"></div>
@@ -334,7 +375,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   </div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/highlight.min.js"></script>
 <script>
 /* ========================================================================
@@ -373,7 +414,7 @@ const sidebar = $('sidebar');
 const texto = $('texto');
 const chat = $('chat');
 const transcripcion = $('transcripcion');
-const estadoEl = $('estado');
+const estadoHeaderEl = $('estadoHeader');
 const estadoChatEl = $('estado');
 const listaSesiones = $('listaSesiones');
 const tituloSesion = $('tituloSesion');
@@ -386,7 +427,7 @@ const mensajeBienvenida = $('mensajeBienvenida');
 let sesionActivaId = null;
 let sesiones = [];
 let configuracion = {
-  tema: localStorage.getItem(KEY_TEMA) || 'oscuro',
+  tema: localStorage.getItem(KEY_TEMA) || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro'),
   autoplay: localStorage.getItem(KEY_TTS_AUTO) !== 'false',
   velocidad: parseFloat(localStorage.getItem(KEY_TTS_RATE)) || 1.0,
   volumen: parseFloat(localStorage.getItem(KEY_TTS_VOL)) || 1.0,
@@ -415,6 +456,10 @@ function aplicarTema(tema) {
   btnTema.title = tema === 'oscuro' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
   btnTema.textContent = tema === 'oscuro' ? '&#9728;' : '&#9789;';
   localStorage.setItem(KEY_TEMA, tema);
+  const hl = document.getElementById('highlightCss');
+  if (hl) hl.href = tema === 'claro'
+    ? 'https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github.min.css'
+    : 'https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css';
 }
 
 function configurarEventos() {
@@ -655,7 +700,7 @@ function resaltarCodigo(contenedor) {
 
 // ---------- Bienvenida ----------
 function mostrarBienvenida() {
-  const bienvenida = 'Buenos d&iacute;as, se&ntilde;or. Soy ARGON, su mayordomo digital. &iquest;En qu&eacute; puedo servirle hoy?';
+  const bienvenida = 'Buenos d&iacute;as. Soy ARGON, su mayordomo digital. &iquest;En qu&eacute; puedo servirle hoy?';
   mensajeBienvenida.textContent = bienvenida;
   mensajeBienvenida.style.display = 'block';
   if (configuracion.autoplay) hablarTexto(bienvenida);
@@ -678,6 +723,10 @@ function toggleReconocimiento() {
 }
 
 function iniciarReconocimiento() {
+  iniciarReconocimientoConIdioma('es-AR');
+}
+
+function iniciarReconocimientoConIdioma(lang) {
   if (!tieneReconocimiento()) {
     mostrarEstado('error');
     alert('Su navegador no soporta el reconocimiento de voz. Pruebe en Chrome, Edge o Safari.');
@@ -687,7 +736,7 @@ function iniciarReconocimiento() {
 
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
   reconocimiento = new Rec();
-  reconocimiento.lang = 'es-AR';
+  reconocimiento.lang = lang;
   reconocimiento.interimResults = true;
   reconocimiento.maxAlternatives = 1;
   escuchando = true;
@@ -733,9 +782,15 @@ function iniciarReconocimiento() {
     transcripcion.classList.remove('activa');
     reconocimiento = null;
     setEstado('inactivo');
+
+    // Fallback de idioma: es-AR -> es-ES si el sistema no tiene es-AR
+    if (lang === 'es-AR' && (e.error === 'language-not-supported' || e.error === 'not-allowed')) {
+      setTimeout(() => iniciarReconocimientoConIdioma('es-ES'), 100);
+      return;
+    }
+
     let msg = 'No se pudo reconocer la voz.';
     switch (e.error) {
-      case 'not-allowed': msg = 'Permiso denegado. Habilite el micr&oacute;fono en el navegador y vuelva a intentar.'; break;
       case 'no-microphone': msg = 'No se detect&oacute; ning&uacute;n micr&oacute;fono conectado.'; break;
       case 'network': msg = 'Error de red en el reconocimiento de voz.'; break;
       case 'no-match': msg = 'No se entendi&oacute; lo que dijo. Intente de nuevo.'; break;
@@ -750,6 +805,11 @@ function iniciarReconocimiento() {
     escuchando = false;
     btnHablar.classList.remove('activo');
     setEstado('inactivo');
+    // Fallback de idioma al iniciar
+    if (lang === 'es-AR') {
+      setTimeout(() => iniciarReconocimientoConIdioma('es-ES'), 100);
+      return;
+    }
     alert('No se pudo iniciar el reconocimiento de voz.');
   }
 }
@@ -842,8 +902,8 @@ function silenciarTTS() {
 // ---------- Simulador de ARGON (demo sin API) ----------
 const RESPUESTAS_ARGON = {
   saludo: [
-    'Buenos d&iacute;as, se&ntilde;or. Soy ARGON, su mayordomo digital. &iquest;En qu&eacute; puedo servirle hoy?',
-    'Buenas tardes, se&ntilde;or. Quedo a su disposici&oacute;n para lo que necesite.',
+    'Buenos d&iacute;as. Soy ARGON, su mayordomo digital. &iquest;En qu&eacute; puedo servirle hoy?',
+    'Buenas tardes. Quedo a su disposici&oacute;n para lo que necesite.',
     'Buenas noches, se&ntilde;or. &iquest;Desea algo antes de retirarse?'
   ],
   quien: [
@@ -851,29 +911,29 @@ const RESPUESTAS_ARGON = {
     'Soy ARGON. Mi &uacute;nico cometido es servirle con cortesía y eficiencia.'
   ],
   bien: [
-    'Muy bien, gracias por preguntar. &iquest;Y usted, se&ntilde;or, c&oacute;mo est&aacute?',
-    'Todo en orden, se&ntilde;or. Quedo atento a sus indicaciones.'
+    'Muy bien, gracias por preguntar. &iquest;Y usted, c&oacute;mo est&aacute?',
+    'Todo en orden. Quedo atento a sus indicaciones.'
   ],
   hora: [
-    'Son las {hora}, se&ntilde;or.',
-    'Marca el reloj las {hora}, se&ntilde;or.'
+    'Son las {hora}.',
+    'Marca el reloj las {hora}.'
   ],
   ayuda: [
     'Puedo conversar con usted, responder dudas y hablar por voz. Dígame qu&eacute; necesita.',
-    'Estoy a su servicio para lo que desee, se&ntilde;or. Sólo tiene que decírmelo.'
+    'Estoy a su servicio. S&oacute;lo tiene que decírmelo.'
   ],
   gracias: [
-    'A usted, se&ntilde;or. Quedo atento a lo que necesite.',
-    'Es un placer servirle, se&ntilde;or.'
+    'A usted. Quedo atento a lo que necesite.',
+    'Es un placer servirle.'
   ],
   adios: [
     'Que tenga un buen d&iacute;a, se&ntilde;or. Quedo a su servicio.',
-    'Hasta entonces, se&ntilde;or. Quedo atento.'
+    'Hasta entonces. Quedo atento.'
   ],
   default: [
-    'Entendido, se&ntilde;or. Lo atiendo de inmediato.',
-    'Recibido, se&ntilde;or. Quedo a la espera de sus instrucciones.',
-    'Bien, se&ntilde;or. ¿Hay algo m&aacute;s en lo que pueda ayudarle?'
+    'Entendido. Lo atiendo de inmediato.',
+    'Recibido. Quedo a la espera de sus instrucciones.',
+    'Bien. ¿Hay algo m&aacute;s en lo que pueda ayudarle?'
   ]
 };
 
@@ -903,36 +963,68 @@ function respuestaSimulada(mensaje) {
   return plantilla;
 }
 
-// ---------- API real (comentada; descomentar y poner key para usar) ----------
-/*
+// ---------- API real (OpenAI) ----------
+// Para activar: descomentar la llamada en obtenerRespuesta(), poner su API key y
+// asegurar que el servidor permita fetch a api.openai.com (CORS desde el navegador).
+// Si usa Anthropic, reemplace el cuerpo de respuestaIAReal por el endpoint de Anthropic.
 async function respuestaIAReal(mensaje, historial) {
-  const SYSTEM_PROMPT = `Eres ARGON, el mayordomo digital del señor. Habla en español neutro, formal, de usted.
-Usa 'señor' solo de vez en cuando (máximo una vez por respuesta, a menudo cero).
-Responde siempre en 1 a 3 oraciones, sin listas, sin markdown, sin emojis, sin URLs, sin rutas, sin comandos y sin código.
-Los números, horas y símbolos díselos como se los diría de voz. Sé cortés, breve y directo.
-No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elige lo razonable y dilo qué elegiste.`;
+  const API_KEY = 'TU_API_KEY_AQUI'; // <-- pegue su key de OpenAI aqu\u00ed
+  const SYSTEM_PROMPT = `Eres ARGON, el mayordomo digital del se\u00f1or. Habla en espa\u00f1ol neutro, formal, de usted.
+Usa 'se\u00f1or' solo de vez en cuando (m\u00e1ximo una vez por respuesta, a menudo cero).
+Responde siempre en 1 a 3 oraciones, sin listas, sin markdown, sin emojis, sin URLs, sin rutas, sin comandos y sin c\u00f3digo.
+Los n\u00fameros, horas y s\u00edmbolos d\u00edselos como se los dir\u00eda de voz. S\u00e9 cort\u00e9s, breve y directo.
+No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elige lo razonable y dilo qu\u00e9 elegiste.`;
 
-  // Opción OpenAI:
-  // const resp = await fetch('https://api.openai.com/v1/chat/completions', {
-  //   method: 'POST',
-  //   headers: { 'Authorization': 'Bearer TU_API_KEY', 'Content-Type': 'application/json' },
-  //   body: JSON.stringify({
-  //     model: 'gpt-4o-mini',
-  //     stream: true,
-  //     messages: [
-  //       { role: 'system', content: SYSTEM_PROMPT },
-  //       ...historial.slice(-10).map(m => ({ role: m.rol === 'robot' ? 'assistant' : 'user', content: m.texto })),
-  //       { role: 'user', content: mensaje }
-  //     ]
-  //   })
-  // });
-  // const reader = resp.body.getReader();
-  // let texto = '';
-  // while (true) { const { done, value } = await reader.read(); if (done) break; texto += new TextDecoder().decode(value); }
+  try {
+    const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        stream: true,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          ...historial.slice(-10).map(m => ({ role: m.rol === 'robot' ? 'assistant' : 'user', content: m.texto })),
+          { role: 'user', content: mensaje }
+        ]
+      })
+    });
 
-  // Opción Anthropic similar con https://api.anthropic.com/v1/messages y su clave.
-  // Para activar: descomentar el bloque elegido, poner la key, y llamar a respuestaIAReal() en obtenerRespuesta().
+    if (!resp.ok) throw new Error('OpenAI respondi\u00f3 ' + resp.status);
 
+    let texto = '';
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = dec.decode(value, { stream: true });
+      // Parsear eventos SSE tipo: data: {...}
+      for (const linea of chunk.split('\n')) {
+        if (!linea.startsWith('data: ')) continue;
+        const payload = linea.slice(6);
+        if (payload === '[DONE]') continue;
+        try {
+          const obj = JSON.parse(payload);
+          const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
+          if (delta && delta.content) texto += delta.content;
+        } catch (e) { /* ignorar fragmentos malformados */ }
+      }
+    }
+    return texto.trim() || respuestaSimulada(mensaje);
+  } catch (e) {
+    // Si la API falla, se cae al simulador para que la p\u00e1gina siga funcionando
+    return respuestaSimulada(mensaje);
+  }
+}
+
+async function obtenerRespuesta(mensaje, historial) {
+  // Demo: simulador coherente (funciona sin API key).
+  // Para usar la API real, reemplace la l\u00ednea siguiente por:
+  //   return await respuestaIAReal(mensaje, historial);
   return respuestaSimulada(mensaje);
 }
 */
@@ -1008,14 +1100,14 @@ function escribirProgreso(elemento, textoCompleto, velocidadMs, onComplete) {
 function setEstado(estado) {
   const clases = ['escuchando', 'pensando', 'hablando'];
   clases.forEach(c => {
-    estadoEl.classList.remove(c);
+    estadoHeaderEl.classList.remove(c);
     estadoChatEl.classList.remove(c);
   });
   let textoEstado = 'Inactivo';
-  if (estado === 'escuchando') { textoEstado = 'Escuchando...'; estadoEl.classList.add('escuchando'); estadoChatEl.classList.add('escuchando'); }
-  else if (estado === 'pensando') { textoEstado = 'Pensando...'; estadoEl.classList.add('pensando'); estadoChatEl.classList.add('pensando'); }
-  else if (estado === 'hablando') { textoEstado = 'Hablando...'; estadoEl.classList.add('hablando'); estadoChatEl.classList.add('hablando'); }
-  estadoEl.textContent = textoEstado;
+  if (estado === 'escuchando') { textoEstado = 'Escuchando...'; estadoHeaderEl.classList.add('escuchando'); estadoChatEl.classList.add('escuchando'); }
+  else if (estado === 'pensando') { textoEstado = 'Pensando...'; estadoHeaderEl.classList.add('pensando'); estadoChatEl.classList.add('pensando'); }
+  else if (estado === 'hablando') { textoEstado = 'Hablando...'; estadoHeaderEl.classList.add('hablando'); estadoChatEl.classList.add('hablando'); }
+  estadoHeaderEl.textContent = textoEstado;
   estadoChatEl.textContent = textoEstado;
 }
 
