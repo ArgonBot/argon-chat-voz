@@ -389,7 +389,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
       <input type="checkbox" id="switchAutoplay" checked role="switch" aria-checked="true">
       <span class="palanca"></span>
     </label>
-    <span class="switch-label" for="switchAutoplay">Reproducir respuestas automáticamente</span>
+    <label for="switchAutoplay" class="switch-label">Reproducir respuestas automáticamente</label>
     <button id="btnRepetir" class="btn-icon" title="Repetir última respuesta" aria-label="Repetir última respuesta de ARGON">🔁</button>
     <label for="rangeVelocidad" style="font-size:12.5px;color:var(--text-muted);margin-right:4px;">Velocidad</label>
     <input type="range" id="rangeVelocidad" min="0.5" max="2.0" step="0.1" value="1.0" aria-valuenow="1.0" aria-valuemin="0.5" aria-valuemax="2.0">
@@ -768,6 +768,7 @@ function nuevaHora() {
 }
 
 function resaltarCodigo(contenedor) {
+  if (typeof hljs === 'undefined') return;
   contenedor.querySelectorAll('pre code').forEach((bloque) => {
     try { hljs.highlightElement(bloque); } catch (e) { /* ignore */ }
   });
@@ -939,7 +940,11 @@ function configurarVozTTS() {
     }
   }, 10000);
   if (window.speechSynthesis.onvoiceschanged !== undefined) {
-    window.speechSynthesis.onvoiceschanged = cargarVoces;
+    const previo = window.speechSynthesis.onvoiceschanged;
+    window.speechSynthesis.onvoiceschanged = (ev) => {
+      if (typeof previo === 'function') previo(ev);
+      cargarVoces(ev);
+    };
   }
 }
 
@@ -1161,6 +1166,10 @@ async function obtenerRespuesta(mensaje, historial) {
 async function enviarMensaje(contenido) {
   const mensaje = (contenido || '').trim();
   if (!mensaje) return;
+  // Cancelar escritura progresiva de una respuesta anterior para no dejar burbujas a medio escribir
+  if (temporizadorEscritura) { clearInterval(temporizadorEscritura); temporizadorEscritura = null; }
+  const burbujaEscribiendoAnterior = document.querySelector('.msg.escribir');
+  if (burbujaEscribiendoAnterior) burbujaEscribiendoAnterior.remove();
   silenciarTTS();
   texto.value = '';
   texto.style.height = 'auto';
