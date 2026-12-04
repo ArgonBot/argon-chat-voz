@@ -86,7 +86,7 @@ body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background: var(--bg);
   color: var(--text);
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -129,7 +129,7 @@ header {
 .estado {
   font-size: 12px; font-weight: 600; letter-spacing: 0.4px;
   padding: 4px 10px; border-radius: 20px; background: var(--surface-2);
-  color: var(--text-muted); border: 1px solid var(--border); white-space: nowrap;
+  color: var(--text); border: 1px solid var(--border); white-space: nowrap;
 }
 .estado.escuchando { background: rgba(239, 68, 68, 0.12); color: var(--danger); border-color: rgba(239, 68, 68, 0.35); animation: pulso 1.8s infinite; }
 .estado.pensando { background: rgba(99, 102, 241, 0.12); color: var(--accent); border-color: rgba(99, 102, 241, 0.35); }
@@ -212,7 +212,7 @@ aside.sidebar {
 .msg.robot code { background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; color: var(--text); }
 .msg.robot pre { margin: 8px 0 0; border-radius: 8px; overflow: auto; }
 .msg.robot pre code { display: block; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
-.msg.sistema { align-self: center; font-size: 12px; color: var(--text-muted); background: transparent; padding: 4px 0; max-width: 100%; text-align: center; display: none; }
+.msg.robot p { margin: 0; }
 .msg.escribir { align-self: flex-start; background: var(--bot-bg); color: var(--text); border: 1px solid var(--bot-border); border-bottom-left-radius: 4px; opacity: 0.85; }
 .cursor { display: inline-block; width: 8px; height: 1em; background: var(--accent); animation: parpadeo 1s step-end infinite; vertical-align: middle; margin-left: 2px; }
 @keyframes parpadeo { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
@@ -226,10 +226,11 @@ aside.sidebar {
 .remitente { font-size: 11px; font-weight: 700; opacity: 0.75; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
 .msg.usuario .remitente { color: rgba(255,255,255,0.8); }
 .msg.robot .remitente { color: var(--accent); }
-.hora { font-size: 11px; color: var(--text); margin-left: auto; }
+.msg.usuario .hora { font-size: 11px; color: var(--text); margin-left: auto; }
+.msg.robot .hora { font-size: 11px; color: var(--text); margin-left: auto; }
 
 .transcripcion {
-  align-self: flex-start; font-size: 13px; color: var(--text-muted);
+  align-self: flex-start; font-size: 13px; color: var(--text);
   background: var(--surface-2); border: 1px solid var(--border);
   padding: 8px 12px; border-radius: var(--radius); max-width: 60%;
   animation: entrada 0.2s ease; display: none;
@@ -297,7 +298,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 768px) {
-  aside.sidebar { position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; z-index: 50; transform: translateX(-100%); box-shadow: 10px 0 24px rgba(0,0,0,0.35); }
+  aside.sidebar { position: fixed; top: 0; left: 0; bottom: 0;   height: 100dvh; z-index: 50; transform: translateX(-100%); box-shadow: 10px 0 24px rgba(0,0,0,0.35); }
   aside.sidebar.abierto { transform: translateX(0); }
   .btn-historial { display: inline-flex; }
   .chat-area { width: 100%; }
@@ -469,6 +470,7 @@ function inicializar() {
 function aplicarTema(tema) {
   document.documentElement.setAttribute('data-tema', tema);
   btnTema.title = tema === 'oscuro' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
+  btnTema.setAttribute('aria-label', btnTema.title);
   btnTema.textContent = tema === 'oscuro' ? '☀' : '☽';
   localStorage.setItem(KEY_TEMA, tema);
   const hl = document.getElementById('highlightCss');
@@ -762,6 +764,8 @@ function ocultarBienvenida() {
   if (mensajeBienvenida) mensajeBienvenida.style.display = 'none';
 }
 function mostrarBienvenida() {
+  // Evitar duplicar la bienvenida si ya se mostró (p. ej. al iniciar y al cargar sesión vacía)
+  if (mensajeBienvenida && mensajeBienvenida.style.display === 'block') return;
   const bienvenida = 'Buenos días. Soy ARGON, su mayordomo digital. ¿En qué puedo servirle hoy?';
   mensajeBienvenida.textContent = bienvenida;
   mensajeBienvenida.style.display = 'block';
@@ -894,12 +898,10 @@ function detenerReconocimiento() {
 // ---------- TTS (salida por voz) ----------
 function configurarVozTTS() {
   if (!window.speechSynthesis) return;
-  let intentos = 0;
   const cargarVoces = () => {
     const voces = window.speechSynthesis.getVoices();
     const espanolas = voces.filter(v => v.lang.startsWith('es'));
     let elegida = null;
-    // Preferir voces naturales conocidas de español
     const preferidas = ['Google español', 'Microsoft Helena', 'Apple Monica'];
     for (const p of preferidas) {
       elegida = espanolas.find(v => v.name.toLowerCase().includes(p.toLowerCase()));
@@ -907,16 +909,15 @@ function configurarVozTTS() {
     }
     if (!elegida && espanolas.length) elegida = espanolas[0];
     configuracion.voz = elegida;
-    // Si aún no hay voces, reintentar con polling (el navegador las carga de forma asíncrona)
-    if (!configuracion.voz && intentos < 20) {
-      intentos++;
-      setTimeout(cargarVoces, 100);
-    } else if (!configuracion.voz) {
-      // No hay voces en español disponibles: avisar de forma visible
-      mostrarAviso('No hay voces en español disponibles en este navegador. Las respuestas se leerán con la voz por defecto del sistema.');
-    }
   };
   cargarVoces();
+  // Reintentar periódicamente mientras no haya voz española (el navegador las carga de forma asíncrona)
+  let intervalo = setInterval(() => {
+    if (configuracion.voz) { clearInterval(intervalo); return; }
+    cargarVoces();
+  }, 300);
+  // Detener el polling después de 10 s: a esa altura ya deberían haber llegado las voces
+  setTimeout(() => clearInterval(intervalo), 10000);
   if (window.speechSynthesis.onvoiceschanged !== undefined) {
     window.speechSynthesis.onvoiceschanged = cargarVoces;
   }
@@ -926,11 +927,19 @@ function seleccionarVoz(utterance) {
   utterance.rate = configuracion.velocidad;
   utterance.volume = configuracion.volumen;
   utterance.pitch = 1;
+  // Si aún no se cargaron las voces, intentar una última vez justo antes de hablar
+  if (!configuracion.voz && window.speechSynthesis) {
+    const voces = window.speechSynthesis.getVoices();
+    const espanolas = voces.filter(v => v.lang.startsWith('es'));
+    if (espanolas.length) {
+      configuracion.voz = espanolas[0];
+    }
+  }
   if (configuracion.voz) {
     utterance.voice = configuracion.voz;
     utterance.lang = configuracion.voz.lang || 'es-AR';
   } else {
-    // Fallback: voz por defecto del sistema en español
+    // Fallback: voz por defecto del sistema en español (sin avisar prematuramente)
     utterance.lang = 'es-AR';
   }
 }
