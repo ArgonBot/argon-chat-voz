@@ -213,6 +213,9 @@ aside.sidebar {
 .msg.robot pre { margin: 8px 0 0; border-radius: 8px; overflow: auto; }
 .msg.robot pre code { display: block; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
 .msg.sistema { align-self: center; font-size: 12px; color: var(--text-muted); background: transparent; padding: 4px 0; max-width: 100%; text-align: center; display: none; }
+.msg.escribir { align-self: flex-start; background: var(--bot-bg); color: var(--text); border: 1px solid var(--bot-border); border-bottom-left-radius: 4px; opacity: 0.85; }
+.cursor { display: inline-block; width: 8px; height: 1em; background: var(--accent); animation: parpadeo 1s step-end infinite; vertical-align: middle; margin-left: 2px; }
+@keyframes parpadeo { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 .avatar {
   width: 26px; height: 26px; border-radius: 50%; display: inline-flex;
   align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
@@ -329,10 +332,10 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
     <div class="logo">A</div>
     <div>
       <div class="titulo-app">ARGON</div>
-      <div class="subtitulo">Chat por voz &middot; mayordomo digital</div>
+      <div class="subtitulo">Chat por voz · mayordomo digital</div>
     </div>
-    <button class="btn-icon btn-historial" id="btnHistorial" title="Historial de sesiones">&#9776;</button>
-    <button class="btn-icon btn-toggle-tema" id="btnTema" title="Cambiar tema claro/oscuro">&#9728;</button>
+    <button class="btn-icon btn-historial" id="btnHistorial" title="Historial de sesiones" aria-label="Historial de sesiones">&#9776;</button>
+    <button class="btn-icon btn-toggle-tema" id="btnTema" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro">&#9728;</button>
   </div>
   <div class="estado" id="estadoHeader">Inactivo</div>
 </header>
@@ -343,7 +346,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <h2>Sesiones</h2>
-      <button class="btn-nueva-sesion" id="btnNuevaSesion" title="Nueva sesi&oacute;n">&#10003;</button>
+      <button class="btn-nueva-sesion" id="btnNuevaSesion" title="Nueva sesión" aria-label="Nueva sesión">&#10003;</button>
     </div>
     <div class="lista-sesiones" id="listaSesiones">
       <div class="sesion-vacia">Sin sesiones previas</div>
@@ -352,7 +355,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 
   <section class="chat-area" id="chatArea">
     <div class="chat-header">
-      <h3 id="tituloSesion">Nueva sesi&oacute;n</h3>
+      <h3 id="tituloSesion">Nueva sesión</h3>
       <div class="estado" id="estado">Inactivo</div>
     </div>
     <div class="chat-contenedor" id="chat" role="log" aria-label="Conversación">
@@ -365,7 +368,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 <footer>
   <div class="entrada">
     <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz">&#128267;</button>
-    <textarea id="texto" placeholder="Escrib&iacute; su mensaje..." aria-label="Mensaje para ARGON" rows="1"></textarea>
+    <textarea id="texto" placeholder="Escribí su mensaje..." aria-label="Mensaje para ARGON" rows="1"></textarea>
     <button id="btnEnviar" title="Enviar mensaje">Enviar</button>
   </div>
   <div class="controles-tts">
@@ -375,9 +378,9 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
     </label>
     <span class="switch-label" for="switchAutoplay">Reproducir respuestas automáticamente</span>
     <button id="btnRepetir" class="btn-icon" title="Repetir última respuesta" aria-label="Repetir última respuesta de ARGON">&#x1F501;</button>
-    <label style="font-size:12.5px;color:var(--text-muted);margin-right:4px;">Velocidad</label>
+    <label for="rangeVelocidad" style="font-size:12.5px;color:var(--text-muted);margin-right:4px;">Velocidad</label>
     <input type="range" id="rangeVelocidad" min="0.5" max="2.0" step="0.1" value="1.0" aria-valuenow="1.0" aria-valuemin="0.5" aria-valuemax="2.0">
-    <label style="font-size:12.5px;color:var(--text-muted);margin-left:8px;margin-right:4px;">Volumen</label>
+    <label for="rangeVolumen" style="font-size:12.5px;color:var(--text-muted);margin-left:8px;margin-right:4px;">Volumen</label>
     <input type="range" id="rangeVolumen" min="0" max="1" step="0.05" value="1" aria-valuenow="1" aria-valuemin="0" aria-valuemax="1">
   </div>
 </footer>
@@ -672,7 +675,7 @@ function guardarMensaje(rol, textoMsg) {
   if (!sesion) return;
   const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   sesion.mensajes.push({ rol, texto: textoMsg, hora, ts: Date.now() });
-  if (rol === 'usuario' && sesion.nombre === 'Nueva sesi&oacute;n') {
+  if (rol === 'usuario' && sesion.nombre === 'Nueva sesión') {
     sesion.nombre = nombreDeSesion(textoMsg);
     tituloSesion.textContent = sesion.nombre;
   }
@@ -720,6 +723,7 @@ function agregarMensajeRobot(textoPlano, guardar = true, hora = null) {
   chat.appendChild(div);
   resaltarCodigo(div);
   ocultarBienvenida();
+  ultimaRespuestaRobot = textoPlano;
   if (guardar) guardarMensaje('robot', textoPlano);
   scrollAlFinal();
   return div;
@@ -744,6 +748,7 @@ function mostrarBienvenida() {
   mensajeBienvenida.textContent = bienvenida;
   mensajeBienvenida.style.display = 'block';
   if (!mensajeBienvenida.parentElement) chat.appendChild(mensajeBienvenida);
+  ultimaRespuestaRobot = bienvenida;
   if (configuracion.autoplay) hablarTexto(bienvenida);
 }
 
@@ -784,6 +789,7 @@ function iniciarReconocimientoConIdioma(lang) {
   ultimoTranscritoFinal = '';
   btnHablar.classList.add('activo');
   btnHablar.title = 'Detener';
+  btnHablar.setAttribute('aria-label', 'Detener reconocimiento de voz');
   transcripcion.classList.add('activa');
   transcripcion.innerHTML = '<span>Transcribiendo&hellip;</span> ';
   setEstado('escuchando');
@@ -820,6 +826,7 @@ function iniciarReconocimientoConIdioma(lang) {
     escuchando = false;
     btnHablar.classList.remove('activo');
     btnHablar.title = 'Hablar';
+    btnHablar.setAttribute('aria-label', 'Activar reconocimiento de voz');
     transcripcion.classList.remove('activa');
     reconocimiento = null;
     setEstado('inactivo');
@@ -856,8 +863,9 @@ function detenerReconocimiento() {
     reconocimiento = null;
   }
   escuchando = false;
-  btnHablar.classList.remove('activo');
-  btnHablar.title = 'Hablar';
+    btnHablar.classList.remove('activo');
+    btnHablar.title = 'Hablar';
+    btnHablar.setAttribute('aria-label', 'Activar reconocimiento de voz');
   transcripcion.classList.remove('activa');
   setEstado('inactivo');
 }
@@ -1039,7 +1047,7 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
         stream: true,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
-          ...historial.slice(-10).map(m => ({ role: m.rol === 'robot' ? 'assistant' : 'user', content: m.texto })),
+          ...historial.slice(-10).filter((m, i, arr) => !(i === arr.length - 1 && m.rol === 'usuario')).map(m => ({ role: m.rol === 'robot' ? 'assistant' : 'user', content: m.texto })),
           { role: 'user', content: mensaje }
         ]
       })
@@ -1087,6 +1095,7 @@ async function enviarMensaje(contenido) {
   silenciarTTS();
   texto.value = '';
   texto.style.height = 'auto';
+  actualizarEstadoEnviar();
 
   agregarMensajeUsuario(mensaje);
   setEstado('pensando');
