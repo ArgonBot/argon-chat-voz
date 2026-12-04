@@ -367,7 +367,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   <section class="chat-area" id="chatArea">
     <div class="chat-header">
       <h3 id="tituloSesion">Nueva sesión</h3>
-      <div class="estado" id="estado">Inactivo</div>
+      <div class="estado" id="estado" aria-live="polite">Inactivo</div>
     </div>
     <div class="chat-contenedor" id="chat" role="log" aria-label="Conversación" aria-live="polite">
       <div class="msg sistema" id="mensajeBienvenida" aria-live="polite"></div>
@@ -378,7 +378,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 
 <footer>
   <div class="entrada">
-    <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz">🎙️</button>
+    <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz" type="button">🎙️</button>
     <textarea id="texto" placeholder="Escriba su mensaje..." aria-label="Mensaje para ARGON" rows="1" autocomplete="off" spellcheck="false"></textarea>
     <button id="btnEnviar" title="Enviar mensaje" aria-label="Enviar mensaje" type="button">Enviar</button>
     <button id="btnLimpiarChat" title="Limpiar chat" aria-label="Limpiar chat de la sesión actual" type="button">Limpiar chat</button>
@@ -653,11 +653,21 @@ function renderListaSesiones() {
   sesiones.forEach((s) => {
     const div = document.createElement('div');
     div.className = 'sesion' + (s.id === sesionActivaId ? ' activa' : '');
+    div.setAttribute('tabindex', '0');
+    div.setAttribute('role', 'button');
+    div.setAttribute('aria-label', 'Seleccionar sesión ' + escaparHTML(s.nombre));
     div.innerHTML = '<div class="punto"></div><span>' + escaparHTML(s.nombre) + '</span>' +
       '<button class="sesion-btn-eliminar" title="Eliminar sesión" aria-label="Eliminar sesión ' + escaparHTML(s.nombre) + '">×</button>';
     div.addEventListener('click', (e) => {
       if (e.target.closest('.sesion-btn-eliminar')) return;
       seleccionarSesion(s.id);
+    });
+    div.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (e.target.closest('.sesion-btn-eliminar')) return;
+        seleccionarSesion(s.id);
+      }
     });
     div.querySelector('.sesion-btn-eliminar').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1121,7 +1131,8 @@ const RESPUESTAS_ARGON = {
   ],
   ayuda: [
     'Puedo conversar con usted, responder dudas y hablar por voz. Dígame qué necesita.',
-    'Estoy a su servicio. Sólo tiene que decírmelo.'
+    'Estoy a su servicio. Sólo tiene que decírmelo.',
+    'Puedo mostrarle ejemplos de código si lo necesita. Aquí tiene uno:\n```\nfunction saludar(nombre) {\n  return `Buenos días, ${nombre}`;\n}\n```'
   ],
   gracias: [
     'A usted. Quedo atento a lo que necesite.',
@@ -1368,7 +1379,11 @@ async function enviarMensaje(contenido) {
     });
   } catch (e) {
     burbujaEscribiendo.remove();
-    agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.');
+    // Mostrar el error sin contaminar ultimaRespuestaRobot ni el historial de la sesión,
+    // para que "Repetir última respuesta" no reproduzca un mensaje de error.
+    const prevUltimaRespuesta = ultimaRespuestaRobot;
+    agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.', false);
+    ultimaRespuestaRobot = prevUltimaRespuesta;
     setEstado('inactivo');
   } finally {
     enviando = false;
