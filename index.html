@@ -336,6 +336,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 </style>
 </head>
 <body>
+  <div id="aviso" role="alert"></div>
 
 <header>
   <div class="header-left">
@@ -685,6 +686,11 @@ function cargarSesionEnChat(id) {
     mensajeBienvenida.style.display = 'block';
     if (configuracion.autoplay) hablarTexto(mensajeBienvenida.textContent);
   }
+  // Al cargar una sesión existente, ultimaRespuestaRobot debe ser la última respuesta de ARGON de esa sesión
+  const mensajesRobot = sesion.mensajes.filter(m => m.rol === 'robot');
+  if (mensajesRobot.length > 0) {
+    ultimaRespuestaRobot = mensajesRobot[mensajesRobot.length - 1].texto;
+  }
 }
 
 function nombreDeSesion(texto) {
@@ -733,9 +739,27 @@ function sanitizarHTML(htmlStr) {
 }
 
 function formatearRobot(textoMsg) {
-  // Las respuestas de ARGON son texto plano (1-3 oraciones, sin markdown): se escapan y se muestran literales.
-  // marked.js queda disponible por si la API real lo necesita en el futuro.
-  return escaparHTML(textoMsg);
+  // Renderizado visual de markdown en la burbuja de ARGON (marked.js + highlight.js para código).
+  // La salida de voz usa textoPlanoParaTTS() para no leer símbolos de markdown.
+  if (typeof marked === 'undefined') return escaparHTML(textoMsg);
+  try { return sanitizarHTML(marked.parse(textoMsg)); } catch (e) { return escaparHTML(textoMsg); }
+}
+
+function textoPlanoParaTTS(textoMsg) {
+  // Convierte una respuesta con posible markdown a texto plano para lectura por voz:
+  // quita encabezados, énfasis, código en línea, bloques de código, enlaces e imágenes.
+  let t = String(textoMsg);
+  t = t.replace(/#{1,6}\s+/g, '');            // encabezados
+  t = t.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'); // enlaces [texto](url) -> texto
+  t = t.replace(/!\[[^\]]*\]\([^)]*\)/g, '');   // imágenes
+  t = t.replace(/`{3}[\s\S]*?`{3}/g, '');       // bloques de código
+  t = t.replace(/`([^`]*)`/g, '$1');            // código en línea
+  t = t.replace(/[*_]{1,2}([^*_]+)[*_]{1,2}/g, '$1'); // negrita/cursiva
+  t = t.replace(/[#*`_\[\]()]/g, '');          // símbolos de markdown residuales
+  t = t.replace(/\n{2,}/g, '. ');              // párrafos -> pausa
+  t = t.replace(/\n/g, ', ');                  // saltos de línea -> pausa corta
+  t = t.replace(/\s+/g, ' ').trim();           // espacios colapsados
+  return t;
 }
 
 function agregarMensajeUsuario(textoMsg, guardar = true, hora = null) {
@@ -934,14 +958,14 @@ function configurarVozTTS() {
     if (configuracion.voz) { clearInterval(intervalo); return; }
     cargarVoces();
   }, 300);
-  // Detener el polling después de 10 s: a esa altura ya deberían haber llegado las voces
+  // Detener el polling después de 5 s: a esa altura ya deberían haber llegado las voces
   setTimeout(() => {
     clearInterval(intervalo);
     if (!configuracion.voz && !avisoVocesMostrado) {
       avisoVocesMostrado = true;
       mostrarAviso('No hay voces en español disponibles en este navegador. Las respuestas se leerán con la voz por defecto del sistema.');
     }
-  }, 10000);
+  }, 5000);
   if (window.speechSynthesis.onvoiceschanged !== undefined) {
     const previo = window.speechSynthesis.onvoiceschanged;
     window.speechSynthesis.onvoiceschanged = (ev) => {
@@ -1010,7 +1034,8 @@ function hablarTexto(textoMsg) {
   window.speechSynthesis.cancel();
   colaTTS = [];
   habladoActualmente = false;
-  encolarTTS(textoMsg);
+  // La voz lee texto plano: se eliminan símbolos de markdown antes de encolar.
+  encolarTTS(textoPlanoParaTTS(textoMsg));
 }
 
 function silenciarTTS() {
@@ -1284,6 +1309,5 @@ function mostrarAviso(msg, duracion = 4000) {
 // ---------- Arranque ----------
 inicializar();
 </script>
-<div id="aviso" role="alert"></div>
 </body>
 </html>
