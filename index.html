@@ -326,6 +326,19 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 
 /* Utilidades */
 .oculto { display: none !important; }
+
+/* ---------- Modal de confirmación ---------- */
+.modal { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; }
+.modal-fondo { position: absolute; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(3px); }
+.modal-panel { position: relative; z-index: 1; width: min(420px, 90vw); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); color: var(--text); }
+.modal-panel h3 { margin: 0 0 12px 0; font-size: 17px; font-weight: 700; }
+.modal-panel p { margin: 0 0 18px 0; font-size: 14px; line-height: 1.5; color: var(--text); }
+.modal-botones { display: flex; justify-content: flex-end; gap: 10px; }
+.modal-botones button { padding: 7px 16px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.modal-botones button:hover { background: var(--surface-3); }
+.modal-botones #modalConfirmarAceptar { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.modal-botones #modalConfirmarAceptar:hover { opacity: 0.9; }
+
 #aviso {
   position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
   background: rgba(0,0,0,0.8); color: #fff; padding: 8px 14px; border-radius: 8px;
@@ -394,6 +407,8 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
     <input type="range" id="rangeVelocidad" min="0.5" max="2.0" step="0.1" value="1.0" aria-valuenow="1.0" aria-valuemin="0.5" aria-valuemax="2.0">
     <label for="rangeVolumen" class="label-range">Volumen</label>
     <input type="range" id="rangeVolumen" min="0" max="1" step="0.05" value="1" aria-valuenow="1" aria-valuemin="0" aria-valuemax="1">
+    <label for="selectVoz" class="label-range">Voz</label>
+    <select id="selectVoz" aria-label="Voz de síntesis de voz"></select>
   </div>
 </footer>
 
@@ -458,6 +473,8 @@ let configuracion = {
   volumen: (() => { try { return parseFloat(localStorage.getItem(KEY_TTS_VOL)) || 1.0; } catch (e) { return 1.0; } })(),
   voz: (() => { try { const v = localStorage.getItem(KEY_TTS_VOZ); return v ? JSON.parse(v) : null; } catch (e) { return null; } })(),
 };
+
+let vocesTTSDisponibles = [];
 
 // Estado de voz
 let reconocimiento = null;
@@ -687,8 +704,8 @@ function seleccionarSesion(id) {
   overlay.classList.remove('visible');
 }
 
-function eliminarSesion(id) {
-  if (!confirm('¿Está seguro de que quiere eliminar esta sesión? Se perderán sus mensajes.')) return;
+async function eliminarSesion(id) {
+  if (!(await mostrarConfirmacion('¿Está seguro de que quiere eliminar esta sesión? Se perderán sus mensajes.', 'Eliminar sesión'))) return;
   sesiones = sesiones.filter(s => s.id !== id);
   if (sesionActivaId === id) {
     sesionActivaId = sesiones.length ? sesiones[0].id : null;
@@ -992,6 +1009,7 @@ function configurarVozTTS() {
   if (!window.speechSynthesis) return;
   const cargarVoces = () => {
     const voces = window.speechSynthesis.getVoices();
+    vocesTTSDisponibles = voces;
     const espanolas = voces.filter(v => v.lang.startsWith('es'));
     let elegida = null;
     // Primero intentar restaurar la voz guardada por nombre y lang
@@ -1007,6 +1025,20 @@ function configurarVozTTS() {
     }
     if (!elegida && espanolas.length) elegida = espanolas[0];
     configuracion.voz = elegida;
+    // Rellenar el selector manual de voz
+    const selectVoz = document.getElementById('selectVoz');
+    if (selectVoz) {
+      selectVoz.innerHTML = '';
+      voces.forEach((v) => {
+        const opcion = document.createElement('option');
+        opcion.value = v.name;
+        opcion.lang = v.lang;
+        opcion.textContent = v.name + ' (' + v.lang + ')';
+        if (elegida && v.name === elegida.name && v.lang === elegida.lang) opcion.selected = true;
+        selectVoz.appendChild(opcion);
+      });
+      selectVoz.disabled = voces.length === 0;
+    }
     // Persistir la voz elegida para no tener que volver a detectarla en cada recarga
     try { if (elegida) localStorage.setItem(KEY_TTS_VOZ, JSON.stringify({ name: elegida.name, lang: elegida.lang })); } catch (e) { /* sin almacenamiento */ }
   };
@@ -1030,6 +1062,21 @@ function configurarVozTTS() {
       if (typeof previo === 'function') previo(ev);
       cargarVoces(ev);
     };
+  }
+
+  // Cambio manual de voz desde el selector
+  const selectVoz = document.getElementById('selectVoz');
+  if (selectVoz) {
+    selectVoz.addEventListener('change', (e) => {
+      const nombre = e.target.value;
+      const lang = e.target.selectedOptions[0]?.lang || '';
+      const voz = vocesTTSDisponibles.find(v => v.name === nombre && v.lang === lang);
+      if (voz) {
+        configuracion.voz = voz;
+        try { localStorage.setItem(KEY_TTS_VOZ, JSON.stringify({ name: voz.name, lang: voz.lang })); } catch (e) { /* sin almacenamiento */ }
+        mostrarAviso('Voz cambiada a ' + voz.name);
+      }
+    });
   }
 }
 
@@ -1391,9 +1438,9 @@ async function enviarMensaje(contenido) {
   }
 }
 
-function limpiarChat() {
+async function limpiarChat() {
   if (enviando) return;
-  if (!confirm('¿Está seguro de que quiere limpiar el chat de esta sesión? Se borrarán todos los mensajes.')) return;
+  if (!(await mostrarConfirmacion('¿Está seguro de que quiere limpiar el chat de esta sesión? Se borrarán todos los mensajes.', 'Limpiar chat'))) return;
   chat.innerHTML = '';
   mostrarBienvenida();
   const sesion = sesiones.find(s => s.id === sesionActivaId);
@@ -1455,8 +1502,56 @@ function mostrarAviso(msg, duracion = 4000) {
   temporizadorAviso = setTimeout(() => { aviso.classList.remove('visible'); }, duracion);
 }
 
+// ---------- Modal de confirmación (sustituto de confirm() nativo) ----------
+let resolveConfirmar = null;
+
+function mostrarConfirmacion(mensaje, titulo) {
+  return new Promise((resolve) => {
+    resolveConfirmar = resolve;
+    document.getElementById('modalConfirmarTexto').textContent = mensaje;
+    document.getElementById('modalConfirmarTitulo').textContent = titulo || 'Confirmar acción';
+    const modal = document.getElementById('modalConfirmar');
+    modal.style.display = 'flex';
+    document.getElementById('modalConfirmarAceptar').focus();
+  });
+}
+
+function ocultarConfirmacion() {
+  const modal = document.getElementById('modalConfirmar');
+  if (modal) modal.style.display = 'none';
+  resolveConfirmar = null;
+}
+
+document.getElementById('modalConfirmarAceptar').addEventListener('click', () => {
+  ocultarConfirmacion();
+  if (resolveConfirmar) { resolveConfirmar(true); resolveConfirmar = null; }
+});
+document.getElementById('modalConfirmarCancelar').addEventListener('click', () => {
+  ocultarConfirmacion();
+  if (resolveConfirmar) { resolveConfirmar(false); resolveConfirmar = null; }
+});
+document.getElementById('modalConfirmar').addEventListener('click', (e) => {
+  if (e.target.id === 'modalConfirmar') {
+    ocultarConfirmacion();
+    if (resolveConfirmar) { resolveConfirmar(false); resolveConfirmar = null; }
+  }
+});
+
 // ---------- Arranque ----------
 inicializar();
 </script>
+
+<div id="modalConfirmar" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalConfirmarTitulo" style="display:none;">
+  <div class="modal-fondo"></div>
+  <div class="modal-panel">
+    <h3 id="modalConfirmarTitulo">Confirmar acción</h3>
+    <p id="modalConfirmarTexto"></p>
+    <div class="modal-botones">
+      <button id="modalConfirmarCancelar" type="button">Cancelar</button>
+      <button id="modalConfirmarAceptar" type="button">Aceptar</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
