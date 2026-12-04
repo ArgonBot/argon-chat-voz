@@ -20,9 +20,10 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 14. Corregir defectos de la revisión 13 (revisor independiente): quitar `<label class="switch">` envolvente vacío del interruptor autoplay (quedó solo `<label for="switchAutoplay">` con `role="switch"`+`aria-checked` en el input), añadir `aria-live="polite"` a `#chat` para que lectores de pantalla anuncien nuevos mensajes, flag `enviando` en `enviarMensaje` para serializar envíos y evitar burbujas de escritura superpuestas, mover estilos inline de labels velocidad/volumen a clase CSS `.label-range`, añadir `integrity` y `crossorigin="anonymous"` a scripts CDN de marked.js y highlight.js, límite `MAX_SESIONES=50` en localStorage para evitar llenarlo, botón "Limpiar chat" que vacía mensajes de la sesión actual sin borrarla.
 15. Corregir defectos de la revisión 14 (revisor independiente): envolver el interruptor auto-play en `<div class="switch">` para que `.switch input { opacity: 0 }` oculte el checkbox nativo y `.palanca` se posicione junto a la etiqueta (switch funcional en Chrome y Safari móvil), eliminar clases CSS `.insignia` no usadas (código muerto), `formatearRobot` devuelve texto plano escapado en lugar de `marked.parse` (respuestas de ARGON sin markdown, alineado con la personalidad), marcar `git branch --set-upstream-to=origin/master` para tracking de futuros pushes.
 16. Corregir defectos de la revisión 15 (revisor independiente): mover `<div id="aviso">` al inicio del `<body>` (antes del script) para que los avisos de arranque sí se muestren (p. ej. Firefox sin reconocimiento de voz), `formatearRobot` vuelve a usar `marked.parse` + `sanitizarHTML` para renderizado visual de markdown en burbujas de ARGON, nueva función `textoPlanoParaTTS()` que elimina símbolos de markdown para la salida de voz, `hablarTexto` aplica `textoPlanoParaTTS` antes de encolar (texto plano solo en voz, markdown visual en burbujas), `ultimaRespuestaRobot` se actualiza al cargar una sesión existente con la última respuesta de ARGON de esa sesión, reducir polling de aviso de "voces en español no disponibles" de 10s a 5s.
-17. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado y upstream tracking.
-18. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
-19. Verificar que la URL cargue y responder al señor.
+17. Corregir defecto de la revisión 16 (revisor independiente): añadir `integrity` y `crossorigin="anonymous"` al `<link>` del CSS de highlight.js (consistencia de seguridad con los scripts CDN de marked.js y highlight.js).
+18. Subir a GitHub (repo `argon-chat-voz`, cuenta ArgonBot) con remoto configurado y upstream tracking.
+19. Publicar en Vercel (proyecto `argon-chat-voz`, URL `https://argon-chat-voz.vercel.app`).
+20. Verificar que la URL cargue y responder al señor.
 
 ## Criterios de aceptación (verificables)
 - `index.html` existe en `~/trabajo/argon-chat-voz` y es HTML válido.
@@ -30,7 +31,7 @@ Página web de chat por voz (voice-to-voice con transcripción) con la personali
 - Transcripción en tiempo real mientras habla; al detenerse, envía automáticamente al chat.
 - Idioma español (es-AR/es-ES) con fallback es-ES.
 - Errores manejados: sin micrófono, permiso denegado, red, sin coincidencia.
-- Burbujas usuario (derecha) / ARGON (izquierda); respuestas de ARGON como texto plano escapado (sin markdown, alineado con la personalidad: sin listas/emojis/código/URL en voz); marked.js y highlight.js quedan disponibles por si la API real los necesita.
+- Burbujas usuario (derecha) / ARGON (izquierda); respuestas de ARGON con markdown visual en burbujas (marked.js + highlight.js para código) y texto plano solo para la salida de voz (textoPlanoParaTTS elimina símbolos de markdown).
 - Historial lateral con sesiones en localStorage (persiste al recargar).
 - Auto-scroll al último mensaje.
 - Indicadores "escuchando...", "pensando...", "hablando...".
