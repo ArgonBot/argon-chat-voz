@@ -932,6 +932,7 @@ function iniciarReconocimientoConIdioma(lang) {
     if (ultimoTranscritoFinal && ultimoTranscritoFinal.trim()) {
       texto.value = ultimoTranscritoFinal;
       texto.style.height = 'auto';
+      autoExpandeTextarea();
       actualizarEstadoEnviar();
       enviarMensaje(ultimoTranscritoFinal);
       ultimoTranscritoFinal = '';
