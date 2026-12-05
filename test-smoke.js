@@ -1,8 +1,5 @@
 /**
- * Smoke test para argon-chat-voz
- * Carga la página, verifica que no hay errores de consola y que los elementos principales existen.
- * Ejecutar: node test-smoke.js
- * Requiere: npm i -g playwright (o npx playwright)
+ * Smoke test para argon-chat-voz - versión con más detalles de error
  */
 const { chromium } = require('playwright');
 
@@ -12,9 +9,15 @@ const { chromium } = require('playwright');
 
   const errors = [];
   page.on('console', msg => {
-    if (msg.type() === 'error') errors.push(msg.text());
+    if (msg.type() === 'error') {
+      const text = msg.text();
+      const location = msg.location();
+      errors.push({ text, location, type: 'console' });
+    }
   });
-  page.on('pageerror', err => errors.push(err.message));
+  page.on('pageerror', err => {
+    errors.push({ text: err.message, stack: err.stack, type: 'pageerror' });
+  });
 
   const url = 'https://argon-chat-voz.vercel.app';
   console.log(`🔍 Cargando ${url}...`);
@@ -48,16 +51,6 @@ const { chromium } = require('playwright');
     }
   }
 
-  // Verificar botones con type="button"
-  const buttons = await page.$$eval('button', btns =>
-    btns.map(b => ({ id: b.id, type: b.type, disabled: b.disabled }))
-  );
-  console.log('\n🔘 Botones encontrados:', buttons.length);
-  buttons.forEach(b => {
-    const t = b.type || '(vacío)';
-    console.log(`  - #${b.id || 'sin-id'} type="${t}"${b.disabled ? ' [disabled]' : ''}`);
-  });
-
   // Resumen
   console.log('\n' + '='.repeat(50));
   if (errors.length === 0 && passed === checks.length) {
@@ -69,8 +62,12 @@ const { chromium } = require('playwright');
     console.log('❌ SMOKE TEST FAILED');
     console.log(`   ${passed}/${checks.length} elementos encontrados`);
     if (errors.length) {
-      console.log(`   ${errors.length} error(es) de consola:`);
-      errors.forEach(e => console.log('   -', e));
+      console.log(`   ${errors.length} error(es):`);
+      errors.forEach((e, i) => {
+        console.log(`   ${i+1}. [${e.type}] ${e.text}`);
+        if (e.location) console.log(`      en ${e.location.url}:${e.location.lineNumber}:${e.location.columnNumber}`);
+        if (e.stack) console.log(`      Stack: ${e.stack.split('\n').slice(0,3).join('\n      ')}`);
+      });
     }
     process.exit(1);
   }
