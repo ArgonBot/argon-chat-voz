@@ -823,6 +823,10 @@ function sanitizarHTML(htmlStr) {
   const div = document.createElement('div');
   div.innerHTML = htmlStr;
   div.querySelectorAll('script').forEach((n) => n.remove());
+  // Caso edge: si <script> es el único hijo directo (elemento raíz del HTML), querySelectorAll puede no alcanzarlo
+  if (div.children.length === 1 && div.children[0].tagName === 'SCRIPT') {
+    div.removeChild(div.children[0]);
+  }
   div.querySelectorAll('[*]').forEach((n) => {
     for (let i = n.attributes.length - 1; i >= 0; i--) {
       const attr = n.attributes[i];
@@ -1507,13 +1511,13 @@ async function enviarMensaje(contenido) {
       });
     });
    } catch (e) {
-     burbujaEscribiendo.remove();
-     // Mostrar el error sin contaminar ultimaRespuestaRobot ni el historial de la sesión,
-     // para que "Repetir última respuesta" no reproduzca un mensaje de error.
-     const prevUltimaRespuesta = ultimaRespuestaRobot;
-     agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.', false, true);
-     ultimaRespuestaRobot = prevUltimaRespuesta;
-     setEstado('inactivo');
+      burbujaEscribiendo.remove();
+      // Mostrar el error sin contaminar ultimaRespuestaRobot ni el historial de la sesión,
+      // para que "Repetir última respuesta" no reproduzca un mensaje de error.
+      const prevUltimaRespuesta = ultimaRespuestaRobot;
+      agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.', false, null, true, true);
+      ultimaRespuestaRobot = prevUltimaRespuesta;
+      setEstado('inactivo');
   } finally {
     enviando = false;
   }
