@@ -99,8 +99,8 @@ const RESPUESTAS_ARGON = {
     'Todo en orden. Quedo atento a sus indicaciones.'
   ],
   hora: [
-    'Son las {hora}.',
-    'Marca el reloj las {hora}.'
+    '{hora}',
+    '{hora}'
   ],
   fecha: [
     'Hoy es {fecha}, señor.',
