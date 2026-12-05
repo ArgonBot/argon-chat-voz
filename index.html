@@ -1387,14 +1387,14 @@ async function enviarMensaje(contenido) {
         }
       });
     });
-   } catch (e) {
-      burbujaEscribiendo.remove();
-      // Mostrar el error sin contaminar ultimaRespuestaRobot ni el historial de la sesión,
-      // para que "Repetir última respuesta" no reproduzca un mensaje de error.
-      const prevUltimaRespuesta = ultimaRespuestaRobot;
-      agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.', false, null, true, true);
-      ultimaRespuestaRobot = prevUltimaRespuesta;
-      setEstado('inactivo');
+  } catch (e) {
+    burbujaEscribiendo.remove();
+    // Mostrar el error sin contaminar ultimaRespuestaRobot ni el historial de la sesión,
+    // para que "Repetir última respuesta" no reproduzca un mensaje de error.
+    const prevUltimaRespuesta = ultimaRespuestaRobot;
+    agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.', false, null, true, true);
+    ultimaRespuestaRobot = prevUltimaRespuesta;
+    setEstado('inactivo');
   } finally {
     enviando = false;
   }
