@@ -1605,6 +1605,29 @@ document.getElementById('modalConfirmar').addEventListener('click', (e) => {
     if (resolveConfirmar) { resolveConfirmar(false); resolveConfirmar = null; }
   }
 });
+// Tecla Escape cierra el modal y cancela la confirmación
+document.addEventListener('keydown', (e) => {
+  const modal = document.getElementById('modalConfirmar');
+  if (!modal || modal.style.display !== 'flex') return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    ocultarConfirmacion();
+    if (resolveConfirmar) { resolveConfirmar(false); resolveConfirmar = null; }
+  }
+  // Focus-trap básico: Tab dentro del modal no sale de él
+  if (e.key === 'Tab') {
+    const focusables = modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+});
 
 // ---------- Arranque ----------
 inicializar();
