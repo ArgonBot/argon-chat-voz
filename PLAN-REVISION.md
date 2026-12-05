@@ -11,8 +11,8 @@ Un solo archivo `index.html` (vanilla HTML/CSS/JS), demo sin API externa (simula
 ### 1. Reconocimiento de voz (entrada)
 - [ ] Botón "Hablar" (`btnHablar`) activa `recognition.start()` y cambia a estado "Escuchando..." (badge rojo + animación pulso).
 - [ ] Transcripción en tiempo real mientras se habla (interim results se muestran en `#transcripcion`).
-- [ ] Al detenerse automáticamente (`onend`), la transcripción final se envía al chat como mensaje de usuario.
-- [ ] Al pulsar "Hablar" mientras escucha (`detenerReconocimiento`), la transcripción pendiente se envía al chat.
+- [ ] Al detenerse automáticamente (`onend`), la transcripción final se rellena en el `textarea` para que el usuario la revise y decida cuándo pulsar "Enviar" (no se envía automáticamente).
+- [ ] Al pulsar "Hablar" mientras escucha (`detenerReconocimiento`), la transcripción pendiente se rellena en el `textarea` para que el usuario la revise antes de enviar (no se envía automáticamente).
 - [ ] Idioma es-AR con fallback a es-ES si `language-not-supported`.
 - [ ] Errores manejados sin romper la página: no-microfono, network, no-match, service-not-allowed, audio-capture, not-allowed (permiso denegado).
 - [ ] Si el navegador no tiene SpeechRecognition (Firefox), `btnHablar` se deshabilita y se muestra aviso.
