@@ -76,7 +76,7 @@ assertEqual(numeroPalabras(100000), 'cien mil', 'cien mil');
 console.log('\n📅 fechaHablada:');
 // Usar fechas fijas para tests deterministas
 const f1 = new Date(2026, 0, 1);   // 1 enero 2026 = jueves
-assertEqual(fechaHablada(f1), 'jueves uno de enero de dos mil veintiséis', '1 enero 2026');
+assertEqual(fechaHablada(f1), 'jueves primero de enero de dos mil veintiséis', '1 enero 2026');
 
 const f2 = new Date(2026, 11, 31); // 31 diciembre 2026 = jueves
 assertEqual(fechaHablada(f2), 'jueves treinta y uno de diciembre de dos mil veintiséis', '31 diciembre 2026');

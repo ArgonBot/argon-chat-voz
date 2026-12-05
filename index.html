@@ -1100,7 +1100,7 @@ function configurarVozTTS() {
     const selectVoz = document.getElementById('selectVoz');
     if (selectVoz) {
       selectVoz.innerHTML = '';
-      voces.forEach((v) => {
+      espanolas.forEach((v) => {
         const opcion = document.createElement('option');
         opcion.value = v.name;
         opcion.lang = v.lang;
@@ -1108,7 +1108,7 @@ function configurarVozTTS() {
         if (elegida && v.name === elegida.name && v.lang === elegida.lang) opcion.selected = true;
         selectVoz.appendChild(opcion);
       });
-      selectVoz.disabled = voces.length === 0;
+      selectVoz.disabled = espanolas.length === 0;
       // Actualizar aria-label para accesibilidad: indica la voz actual
       if (elegida) selectVoz.setAttribute('aria-label', elegida.name + ' (' + elegida.lang + ')');
     }

@@ -56,7 +56,8 @@ function fechaHablada(fecha = null) {
   const num = f.getDate();
   const mes = meses[f.getMonth()];
   const anio = f.getFullYear();
-  return dia + ' ' + numeroPalabras(num) + ' de ' + mes + ' de ' + numeroPalabras(anio);
+  const diaNum = num === 1 ? 'primero' : numeroPalabras(num);
+  return dia + ' ' + diaNum + ' de ' + mes + ' de ' + numeroPalabras(anio);
 }
 
 // --- horaHablada: hora actual hablada en español ---
@@ -78,7 +79,7 @@ function horaHablada(fecha = null) {
   else if (m === 15) minTexto = 'y cuarto';
   else if (m === 30) minTexto = 'y media';
   else if (m === 45) minTexto = 'menos cuarto';
-  else minTexto = m === 1 ? 'y una' : 'y ' + numeroPalabras(m);
+  else minTexto = m === 1 ? 'y un' : 'y ' + numeroPalabras(m);
   const horaStr = hHablada === 1 ? 'la una' : 'las ' + numeroPalabras(hHablada);
   return 'Son ' + horaStr + ' ' + minTexto + ' ' + periodo;
 }
