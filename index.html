@@ -353,13 +353,13 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 
 <header>
   <div class="header-left">
-    <div class="logo">A</div>
+    <div class="logo" aria-hidden="true">A</div>
     <div>
       <div class="titulo-app">ARGON</div>
       <div class="subtitulo">Chat por voz · mayordomo digital</div>
     </div>
-    <button class="btn-icon btn-historial" id="btnHistorial" title="Historial de sesiones" aria-label="Historial de sesiones">☰</button>
-    <button class="btn-icon btn-toggle-tema" id="btnTema" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro">☉</button>
+    <button class="btn-icon btn-historial" id="btnHistorial" title="Historial de sesiones" aria-label="Historial de sesiones" type="button">☰</button>
+    <button class="btn-icon btn-toggle-tema" id="btnTema" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" type="button">☉</button>
   </div>
   <div class="estado" id="estadoHeader">Inactivo</div>
 </header>
@@ -370,7 +370,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <h2>Sesiones</h2>
-      <button class="btn-nueva-sesion" id="btnNuevaSesion" title="Nueva sesión" aria-label="Nueva sesión">✓</button>
+      <button class="btn-nueva-sesion" id="btnNuevaSesion" title="Nueva sesión" aria-label="Nueva sesión" type="button">✓</button>
     </div>
     <div class="lista-sesiones" id="listaSesiones">
       <div class="sesion-vacia">Sin sesiones previas</div>
@@ -671,7 +671,6 @@ function renderListaSesiones() {
     const div = document.createElement('div');
     div.className = 'sesion' + (s.id === sesionActivaId ? ' activa' : '');
     div.setAttribute('tabindex', '0');
-    div.setAttribute('role', 'button');
     div.setAttribute('aria-label', 'Seleccionar sesión ' + escaparHTML(s.nombre));
     div.innerHTML = '<div class="punto"></div><span>' + escaparHTML(s.nombre) + '</span>' +
       '<button class="sesion-btn-eliminar" title="Eliminar sesión" aria-label="Eliminar sesión ' + escaparHTML(s.nombre) + '">×</button>';
