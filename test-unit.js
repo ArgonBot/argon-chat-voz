@@ -1,77 +1,10 @@
 /**
  * Tests unitarios para funciones puras de argon-chat-voz
  * Ejecutar: node test-unit.js
- * No requiere navegador ni DOM real (usa funciones puras replicadas aquí).
+ * Prueba las funciones REALES de producción desde funciones-puras.js
  */
 
-// --- Funciones puras replicadas de index.html para testing ---
-
-function escaparHTML(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-function numeroPalabras(n) {
-  if (n === 0) return 'cero';
-  const unidades = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
-  const especiales = ['diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve'];
-  const decenas = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
-  const centenas = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
-
-  if (n < 10) return unidades[n];
-  if (n < 20) return especiales[n - 10];
-  if (n < 30) {
-    if (n === 20) return 'veinte';
-    return 'veinti' + unidades[n - 20];
-  }
-  if (n < 100) {
-    const d = Math.floor(n / 10);
-    const u = n % 10;
-    return decenas[d] + (u ? ' y ' + unidades[u] : '');
-  }
-  if (n === 100) return 'cien';
-  if (n < 1000) {
-    const c = Math.floor(n / 100);
-    const resto = n % 100;
-    return centenas[c] + (resto ? ' ' + numeroPalabras(resto) : '');
-  }
-  return String(n);
-}
-
-function fechaHablada(fecha) {
-  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  const dia = fecha.getDate();
-  const mes = meses[fecha.getMonth()];
-  const anio = fecha.getFullYear();
-  return `${dia} de ${mes} de ${anio}`;
-}
-
-// respuestaSimulada simplificada (depende de Math.random, mockeable)
-function respuestaSimulada(mensaje, historial) {
-  const respuestas = [
-    'Entendido, señor. Procedo según sus indicaciones.',
-    'Queda anotado. ¿Hay algo más en lo que pueda asistirle?',
-    'Muy bien. Lo tendré en cuenta para futuras referencias.',
-    'Por supuesto. A sus órdenes.',
-    'Correcto. Continuamos cuando usted lo desee.',
-    'Entendido. ¿Desea que prepare algo al respecto?',
-    'Muy bien, señor. Quedo a la espera de sus próximas instrucciones.',
-    'De acuerdo. Lo registraré en el historial de la sesión.',
-    'Perfecto. ¿Algo más en lo que pueda servirle?',
-    'Entendido. A su disposición para lo que necesite.'
-  ];
-  // Selección determinista basada en hash del mensaje para tests
-  let hash = 0;
-  for (let i = 0; i < mensaje.length; i++) {
-    hash = ((hash << 5) - hash) + mensaje.charCodeAt(i);
-    hash |= 0;
-  }
-  return respuestas[Math.abs(hash) % respuestas.length];
-}
+import { escaparHTML, numeroPalabras, fechaHablada, horaHablada, RESPUESTAS_ARGON, respuestaSimulada } from './funciones-puras.js';
 
 // --- Test runner simple ---
 
@@ -101,7 +34,7 @@ function assertThrows(fn, testName) {
   }
 }
 
-console.log('\n🧪 TESTS UNITARIOS — argon-chat-voz\n');
+console.log('\n🧪 TESTS UNITARIOS — argon-chat-voz (código real de producción)\n');
 
 // --- Tests escaparHTML ---
 console.log('📝 escaparHTML:');
@@ -132,28 +65,101 @@ assertEqual(numeroPalabras(101), 'ciento uno', 'ciento uno');
 assertEqual(numeroPalabras(115), 'ciento quince', 'ciento quince');
 assertEqual(numeroPalabras(200), 'doscientos', 'doscientos');
 assertEqual(numeroPalabras(999), 'novecientos noventa y nueve', 'novecientos noventa y nueve');
-assertEqual(numeroPalabras(1000), '1000', '>=1000 devuelve string numérico');
+assertEqual(numeroPalabras(1000), 'mil', 'mil');
+assertEqual(numeroPalabras(1001), 'mil uno', 'mil uno');
+assertEqual(numeroPalabras(1999), 'mil novecientos noventa y nueve', 'mil novecientos noventa y nueve');
+assertEqual(numeroPalabras(2000), 'dos mil', 'dos mil');
+assertEqual(numeroPalabras(2026), 'dos mil veintiséis', 'dos mil veintiséis');
+assertEqual(numeroPalabras(100000), 'cien mil', 'cien mil');
 
 // --- Tests fechaHablada ---
 console.log('\n📅 fechaHablada:');
-assertEqual(fechaHablada(new Date(2026, 0, 1)), '1 de enero de 2026', '1 enero');
-assertEqual(fechaHablada(new Date(2026, 11, 31)), '31 de diciembre de 2026', '31 diciembre');
-assertEqual(fechaHablada(new Date(2026, 5, 15)), '15 de junio de 2026', '15 junio');
-assertEqual(fechaHablada(new Date(2000, 1, 29)), '29 de febrero de 2000', '29 febrero año bisiesto');
+// Usar fechas fijas para tests deterministas
+const f1 = new Date(2026, 0, 1);   // 1 enero 2026 = jueves
+assertEqual(fechaHablada(f1), 'jueves uno de enero de dos mil veintiséis', '1 enero 2026');
 
-// --- Tests respuestaSimulada (determinista por hash) ---
+const f2 = new Date(2026, 11, 31); // 31 diciembre 2026 = jueves
+assertEqual(fechaHablada(f2), 'jueves treinta y uno de diciembre de dos mil veintiséis', '31 diciembre 2026');
+
+const f3 = new Date(2026, 5, 15);  // 15 junio 2026 = lunes
+assertEqual(fechaHablada(f3), 'lunes quince de junio de dos mil veintiséis', '15 junio 2026');
+
+const f4 = new Date(2000, 1, 29);  // 29 febrero 2000 = martes (año bisiesto)
+assertEqual(fechaHablada(f4), 'martes veintinueve de febrero de dos mil', '29 febrero 2000 bisiesto');
+
+// --- Tests horaHablada ---
+console.log('\n🕐 horaHablada:');
+const h1 = new Date(2026, 0, 1, 0, 0);   // 00:00
+assertEqual(horaHablada(h1), 'Son las doce en punto de la madrugada', '00:00');
+
+const h2 = new Date(2026, 0, 1, 12, 0);  // 12:00
+assertEqual(horaHablada(h2), 'Son las doce en punto del mediodía', '12:00');
+
+const h3 = new Date(2026, 0, 1, 6, 0);   // 06:00
+assertEqual(horaHablada(h3), 'Son las seis en punto de la mañana', '06:00');
+
+const h4 = new Date(2026, 0, 1, 15, 0);  // 15:00
+assertEqual(horaHablada(h4), 'Son las tres en punto de la tarde', '15:00');
+
+const h5 = new Date(2026, 0, 1, 21, 0);  // 21:00
+assertEqual(horaHablada(h5), 'Son las nueve en punto de la noche', '21:00');
+
+const h6 = new Date(2026, 0, 1, 13, 15); // 13:15 → "la una" (femenino)
+assertEqual(horaHablada(h6), 'Son la una y cuarto de la tarde', '13:15');
+
+const h7 = new Date(2026, 0, 1, 13, 30); // 13:30
+assertEqual(horaHablada(h7), 'Son la una y media de la tarde', '13:30');
+
+const h8 = new Date(2026, 0, 1, 13, 45); // 13:45
+assertEqual(horaHablada(h8), 'Son la una menos cuarto de la tarde', '13:45');
+
+// --- Tests respuestaSimulada ---
 console.log('\n🤖 respuestaSimulada:');
 const r1 = respuestaSimulada('Hola', []);
 assertEqual(typeof r1, 'string', 'devuelve string');
 assertEqual(r1.length > 0, true, 'no vacío');
-assertEqual(respuestaSimulada('Hola', []), respuestaSimulada('Hola', []), 'determinista para mismo input');
-assertEqual(respuestaSimulada('Hola', []), respuestaSimulada('Hola', ['prev']), 'ignora historial en selección');
-// Diferentes mensajes -> posiblemente diferente respuesta (probabilístico)
-const respuestas = new Set();
-for (let i = 0; i < 50; i++) {
-  respuestas.add(respuestaSimulada(`Mensaje ${i}`, []));
-}
-assertEqual(respuestas.size > 1, true, 'genera variedad de respuestas');
+
+// Verificar que las respuestas están dentro de las opciones válidas de cada categoría
+const opcionesSaludo = RESPUESTAS_ARGON.saludo;
+const rSaludo = respuestaSimulada('hola', []);
+assertEqual(opcionesSaludo.includes(rSaludo), true, 'saludo → respuesta válida');
+
+const opcionesQuien = RESPUESTAS_ARGON.quien;
+const rQuien = respuestaSimulada('quién eres', []);
+assertEqual(opcionesQuien.includes(rQuien), true, 'quién → respuesta válida');
+
+const opcionesBien = RESPUESTAS_ARGON.bien;
+const rBien = respuestaSimulada('cómo estás', []);
+assertEqual(opcionesBien.includes(rBien), true, 'bien → respuesta válida');
+
+const rHora = respuestaSimulada('qué hora es', []);
+assertEqual(rHora.startsWith('Son la') || rHora.startsWith('Son las'), true, 'hora → empieza con Son la/las');
+
+const rFecha = respuestaSimulada('qué fecha es hoy', []);
+assertEqual(rFecha.startsWith('Hoy es') || rFecha.startsWith('Estamos a'), true, 'fecha → empieza con Hoy es o Estamos a');
+
+const opcionesAyuda = RESPUESTAS_ARGON.ayuda;
+const rAyuda = respuestaSimulada('ayuda', []);
+assertEqual(opcionesAyuda.includes(rAyuda), true, 'ayuda → respuesta válida');
+
+const opcionesGracias = RESPUESTAS_ARGON.gracias;
+const rGracias = respuestaSimulada('gracias', []);
+assertEqual(opcionesGracias.includes(rGracias), true, 'gracias → respuesta válida');
+
+const opcionesAdios = RESPUESTAS_ARGON.adios;
+const rAdios = respuestaSimulada('adiós', []);
+assertEqual(opcionesAdios.includes(rAdios), true, 'adios → respuesta válida');
+
+// Verificar determinismo: mismo input produce una respuesta válida del array correspondiente
+assertEqual(respuestaSimulada('hola', []) !== '', true, 'hola no vacío');
+assertEqual(respuestaSimulada('gracias', []) !== '', true, 'gracias no vacío');
+
+// Verificar que RESPUESTAS_ARGON está exportado y tiene todas las categorías
+console.log('\n📋 RESPUESTAS_ARGON:');
+assertEqual(typeof RESPUESTAS_ARGON, 'object', 'es objeto');
+assertEqual(Object.keys(RESPUESTAS_ARGON).length, 9, 'tiene 9 categorías');
+assertEqual(Array.isArray(RESPUESTAS_ARGON.saludo), true, 'saludo es array');
+assertEqual(RESPUESTAS_ARGON.saludo.length, 3, 'saludo tiene 3 opciones');
 
 // --- Resumen ---
 console.log('\n========================================');

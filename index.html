@@ -439,6 +439,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp" crossorigin="anonymous"></script>
+<script src="funciones-puras.js"></script>
 <script>
 /* ========================================================================
    ARGON — Chat por voz (voice-to-voice con transcripción)
@@ -813,11 +814,8 @@ function scrollAlFinal() {
   });
 }
 
-function escaparHTML(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
+// --- Funciones puras importadas desde funciones-puras.js ---
+// (escaparHTML, numeroPalabras, fechaHablada, horaHablada, RESPUESTAS_ARGON, respuestaSimulada)
 
 function sanitizarHTML(htmlStr) {
   const div = document.createElement('div');
@@ -879,8 +877,11 @@ function agregarMensajeUsuario(textoMsg, guardar = true, hora = null, scroll = t
 
 function agregarMensajeRobot(textoPlano, guardar = true, hora = null, scroll = true, esError = false) {
   const div = document.createElement('div');
+  // Anexar primero para que scrollAlFinal() funcione correctamente dentro de aplicarRespuestaRobot
+  chat.appendChild(div);
   // Se encarga de formatear, resaltar código, guardar, hacer scroll y (si corresponde) hablar o poner inactivo
-  return aplicarRespuestaRobot(div, textoPlano, { hora, scroll, guardar, esError });
+  aplicarRespuestaRobot(div, textoPlano, { hora, scroll, guardar, esError });
+  return div;
 }
 
 function aplicarRespuestaRobot(div, textoPlano, { hora = null, scroll = true, guardar = true, hablar = false, esError = false } = {}) {
@@ -1222,140 +1223,9 @@ function silenciarTTS() {
 }
 
 // ---------- Simulador de ARGON (demo sin API) ----------
-const RESPUESTAS_ARGON = {
-  saludo: [
-    'Buenos días. Soy ARGON, su mayordomo digital. ¿En qué puedo servirle hoy?',
-    'Buenas tardes. Quedo a su disposición para lo que necesite.',
-    'Buenas noches, señor. ¿Desea algo antes de retirarse?'
-  ],
-  quien: [
-    'Soy ARGON, su mayordomo digital. Estoy aquí para atenderle por voz o por escrito.',
-    'Soy ARGON. Mi único cometido es servirle con cortesía y eficiencia.'
-  ],
-  bien: [
-    'Muy bien, gracias por preguntar. ¿Y usted, cómo está?',
-    'Todo en orden. Quedo atento a sus indicaciones.'
-  ],
-  hora: [
-    'Son las {hora}.',
-    'Marca el reloj las {hora}.'
-  ],
-  fecha: [
-    'Hoy es {fecha}, señor.',
-    'Estamos a {fecha}.'
-  ],
-  ayuda: [
-    'Puedo conversar con usted, responder dudas y hablar por voz. Dígame qué necesita.',
-    'Estoy a su servicio. Sólo tiene que decírmelo.'
-  ],
-  gracias: [
-    'A usted. Quedo atento a lo que necesite.',
-    'Es un placer servirle.'
-  ],
-  adios: [
-    'Que tenga un buen día, señor. Quedo a su servicio.',
-    'Hasta entonces. Quedo atento.'
-  ],
-  default: [
-    'Entendido. Lo atiendo de inmediato.',
-    'Recibido. Quedo a la espera de sus instrucciones.',
-    'Bien. ¿Hay algo más en lo que pueda ayudarle?'
-  ]
-};
+// RESPUESTAS_ARGON y horaHablada importadas desde funciones-puras.js
 
-function horaHablada() {
-  const ahora = new Date();
-  let h = ahora.getHours();
-  const m = ahora.getMinutes();
-  let hHablada = h;
-  let periodo;
-  if (h === 0) { hHablada = 12; periodo = 'de la madrugada'; }
-  else if (h === 12) { hHablada = 12; periodo = 'del mediodía'; }
-  else {
-    if (h > 12) hHablada = h - 12;
-    periodo = h < 12 ? 'de la mañana' : h < 20 ? 'de la tarde' : 'de la noche';
-  }
-  const numeros = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve', 'treinta', 'treinta y uno', 'treinta y dos', 'treinta y tres', 'treinta y cuatro', 'treinta y cinco', 'treinta y seis', 'treinta y siete', 'treinta y ocho', 'treinta y nueve', 'cuarenta', 'cuarenta y uno', 'cuarenta y dos', 'cuarenta y tres', 'cuarenta y cuatro', 'cuarenta y cinco', 'cuarenta y seis', 'cuarenta y siete', 'cuarenta y ocho', 'cuarenta y nueve', 'cincuenta', 'cincuenta y uno', 'cincuenta y dos', 'cincuenta y tres', 'cincuenta y cuatro', 'cincuenta y cinco', 'cincuenta y seis', 'cincuenta y siete', 'cincuenta y ocho', 'cincuenta y nueve'];
-  let minTexto;
-  if (m === 0) minTexto = 'en punto';
-  else if (m === 15) minTexto = 'y cuarto';
-  else if (m === 30) minTexto = 'y media';
-  else if (m === 45) minTexto = 'y tres cuartos';
-  else minTexto = m === 1 ? 'y un' : 'y ' + numeros[m];
-  return numeros[hHablada] + ' ' + minTexto + ' ' + periodo;
-}
-
-// Convierte un número en palabras en español (hasta 999 999, suficiente para años y fechas).
-// Usa formas compuestas correctas: 21–29 → veintiuno… veintinueve; 100 → cien; años ≥2000 sin "y".
-function numeroPalabras(n) {
-  const basicos = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve', 'treinta', 'treinta y uno'];
-  if (n <= 31) return basicos[n];
-  if (n < 100) {
-    const d = Math.floor(n / 10);
-    const u = n % 10;
-    const decenas = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
-    if (d === 2 && u > 0) return ['veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'][u - 1];
-    return u === 0 ? decenas[d] : decenas[d] + ' y ' + basicos[u];
-  }
-  if (n < 1000) {
-    const c = Math.floor(n / 100);
-    const r = n % 100;
-    const centenas = ['', 'cien', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
-    if (c === 1) return r === 0 ? 'cien' : 'ciento ' + numeroPalabras(r);
-    const base = centenas[c];
-    return r === 0 ? base : base + ' ' + numeroPalabras(r);
-  }
-  if (n < 2000) {
-    const r = n % 1000;
-    return r === 0 ? 'mil' : 'mil ' + numeroPalabras(r);
-  }
-  const m = Math.floor(n / 1000);
-  const r = n % 1000;
-  const miles = m === 1 ? 'mil' : numeroPalabras(m) + ' mil';
-  if (r === 0) return miles;
-  return miles + ' ' + numeroPalabras(r);
-}
-
-function fechaHablada() {
-  const ahora = new Date();
-  const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  const dia = dias[ahora.getDay()];
-  const num = ahora.getDate();
-  const mes = meses[ahora.getMonth()];
-  const anio = ahora.getFullYear();
-  return dia + ' ' + numeroPalabras(num) + ' de ' + mes + ' de ' + numeroPalabras(anio);
-}
-
-function respuestaSimulada(mensaje, historial) {
-  const m = mensaje.toLowerCase();
-  let categoria = 'default';
-  if (/(hola|buenas|buen d[íi]a|buenas tardes|buenas noches)/.test(m)) categoria = 'saludo';
-  else if (/(qui[eé]n eres|soy argon|mayordomo|quien es usted)/.test(m)) categoria = 'quien';
-  else if (/(cómo está|como esta|est[eá]s bien|todo bien)/.test(m)) categoria = 'bien';
-  else if (/(hora|qué hora|que hora|reloj|son las)/.test(m)) categoria = 'hora';
-  else if (/(fecha|qué día|que día|qué fecha|que fecha|hoy|día de hoy|dia de hoy)/.test(m)) categoria = 'fecha';
-  else if (/(ayuda|qué puede|que puede|servir|funciona)/.test(m)) categoria = 'ayuda';
-  else if (/(gracias|thank|se lo agradece)/.test(m)) categoria = 'gracias';
-  else if (/(adiós|adios|hasta|luego|nos vemos|chao)/.test(m)) categoria = 'adios';
-
-  // Contexto: si hay un mensaje previo del usuario y el actual parece una continuación, dar sensación de memoria
-  let contextoPrevio = '';
-  if (historial && historial.length > 0) {
-    const previosUsuario = historial.filter(h => h.rol === 'usuario');
-    if (previosUsuario.length > 0) {
-      const ultimoPrevio = previosUsuario[previosUsuario.length - 1].texto.toLowerCase();
-      if (/(eso|esto|aquello|lo que|lo mencionado|antes|dijiste|mencionaste|de eso|de esto)/.test(m) && ultimoPrevio) {
-        contextoPrevio = 'Como le comentaba antes, ';
-      }
-    }
-  }
-
-  let plantilla = RESPUESTAS_ARGON[categoria][Math.floor(Math.random() * RESPUESTAS_ARGON[categoria].length)];
-  if (categoria === 'hora') plantilla = plantilla.replace('{hora}', horaHablada());
-  if (categoria === 'fecha') plantilla = plantilla.replace('{fecha}', fechaHablada());
-  return contextoPrevio + plantilla;
-}
+// Funciones puras importadas desde funciones-puras.js (numeroPalabras, fechaHablada, horaHablada, RESPUESTAS_ARGON, respuestaSimulada)
 
 // ---------- API real (OpenAI) ----------
 // Para activar: descomentar la llamada en obtenerRespuesta(), poner su API key y
