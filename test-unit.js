@@ -111,9 +111,12 @@ const h7 = new Date(2026, 0, 1, 13, 30); // 13:30
 assertEqual(horaHablada(h7), 'Son la una y media de la tarde', '13:30');
 
 const h8 = new Date(2026, 0, 1, 13, 45); // 13:45
-assertEqual(horaHablada(h8), 'Son la una menos cuarto de la tarde', '13:45');
+  assertEqual(horaHablada(h8), 'Son la una menos cuarto de la tarde', '13:45');
 
-// --- Tests respuestaSimulada ---
+  const h9 = new Date(2026, 0, 1, 13, 1);  // 13:01 → "Son la una y un de la tarde"
+  assertEqual(horaHablada(h9), 'Son la una y un de la tarde', '13:01 (minuto=1)');
+
+  // --- Tests respuestaSimulada ---
 console.log('\n🤖 respuestaSimulada:');
 const r1 = respuestaSimulada('Hola', []);
 assertEqual(typeof r1, 'string', 'devuelve string');
