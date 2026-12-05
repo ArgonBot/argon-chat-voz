@@ -1,9 +1,4 @@
 {
-  "status": "passed",
-  "passedTests": 16,
-  "totalTests": 16,
-  "failedTests": [],
-  "consoleErrors": 0,
-  "lastRun": "2026-12-05T17:06:43Z",
-  "url": "https://argon-chat-voz.vercel.app"
+  "status": "failed",
+  "failedTests": []
 }
