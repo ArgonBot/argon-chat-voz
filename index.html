@@ -23,6 +23,7 @@
   --bot-border: #334155;
   --danger: #ef4444;
   --success: #22c55e;
+  --surface-3: #1f2937;
   --radius: 12px;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   --transicion: 0.2s ease;
@@ -43,6 +44,7 @@
     --bot-border: #e2e8f0;
     --danger: #dc2626;
     --success: #15803d;
+    --surface-3: #f1f5f9;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   }
 }
@@ -59,10 +61,12 @@
   --user-bg: #4338ca;
   --bot-bg: #ffffff;
   --bot-border: #e2e8f0;
-  --danger: #dc2626;
-  --success: #15803d;
-  --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    --danger: #dc2626;
+    --success: #15803d;
+    --surface-3: #f1f5f9;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
+
 [data-tema="oscuro"] {
   --bg: #0b1120;
   --surface: #111827;
@@ -76,9 +80,10 @@
   --user-bg: #4f46e5;
   --bot-bg: #1e293b;
   --bot-border: #334155;
-  --danger: #ef4444;
-  --success: #22c55e;
-  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --danger: #ef4444;
+    --success: #22c55e;
+    --surface-3: #1f2937;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { height: 100%; }
@@ -412,6 +417,18 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   </div>
 </footer>
 
+<div id="modalConfirmar" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalConfirmarTitulo" style="display:none;">
+  <div class="modal-fondo"></div>
+  <div class="modal-panel">
+    <h3 id="modalConfirmarTitulo">Confirmar acción</h3>
+    <p id="modalConfirmarTexto"></p>
+    <div class="modal-botones">
+      <button id="modalConfirmarCancelar" type="button">Cancelar</button>
+      <button id="modalConfirmarAceptar" type="button">Aceptar</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/index.min.js" integrity="sha384-DAQw5ja7aaWPqYW6UB/Wlhsamq9z7JFpaVrvw297tIbbfQeO5xwlJoALHVFHuY/e" crossorigin="anonymous"></script>
 <script>
@@ -671,9 +688,10 @@ function renderListaSesiones() {
     const div = document.createElement('div');
     div.className = 'sesion' + (s.id === sesionActivaId ? ' activa' : '');
     div.setAttribute('tabindex', '0');
+    div.setAttribute('role', 'button');
     div.setAttribute('aria-label', 'Seleccionar sesión ' + escaparHTML(s.nombre));
     div.innerHTML = '<div class="punto"></div><span>' + escaparHTML(s.nombre) + '</span>' +
-      '<button class="sesion-btn-eliminar" title="Eliminar sesión" aria-label="Eliminar sesión ' + escaparHTML(s.nombre) + '">×</button>';
+      '<span class="sesion-btn-eliminar" role="button" tabindex="0" title="Eliminar sesión" aria-label="Eliminar sesión ' + escaparHTML(s.nombre) + '">×</span>';
     div.addEventListener('click', (e) => {
       if (e.target.closest('.sesion-btn-eliminar')) return;
       seleccionarSesion(s.id);
@@ -1560,18 +1578,6 @@ document.getElementById('modalConfirmar').addEventListener('click', (e) => {
 // ---------- Arranque ----------
 inicializar();
 </script>
-
-<div id="modalConfirmar" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalConfirmarTitulo" style="display:none;">
-  <div class="modal-fondo"></div>
-  <div class="modal-panel">
-    <h3 id="modalConfirmarTitulo">Confirmar acción</h3>
-    <p id="modalConfirmarTexto"></p>
-    <div class="modal-botones">
-      <button id="modalConfirmarCancelar" type="button">Cancelar</button>
-      <button id="modalConfirmarAceptar" type="button">Aceptar</button>
-    </div>
-  </div>
-</div>
 
 </body>
 </html>
