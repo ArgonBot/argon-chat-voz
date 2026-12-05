@@ -451,8 +451,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
    listas, sin markdown, sin emojis, sin URLs, sin rutas, sin comandos y sin
    código. Los números, horas y símbolos díselos como se los
    diría de voz. Sé cortés, breve y directo. No prometas, hazlo.
-   Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elige lo razonable
-   y dilo qué elegiste."
+    Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elija lo razonable y hágalo."
    ======================================================================== */
 
 const STORAGE_PREFIX = 'argon_v1';
@@ -977,7 +976,7 @@ function iniciarReconocimientoConIdioma(lang) {
   btnHablar.title = 'Detener';
   btnHablar.setAttribute('aria-label', 'Detener reconocimiento de voz');
   transcripcion.classList.add('activa');
-  transcripcion.innerHTML = '<span>Transcribiendo…</span> <span class="pista">Suelte para enviar</span> ';
+  transcripcion.innerHTML = '<span>Escuchando…</span> <span class="pista">Suelte para enviar</span> ';
   setEstado('escuchando');
 
   reconocimiento.onresult = (e) => {
@@ -988,10 +987,10 @@ function iniciarReconocimientoConIdioma(lang) {
       if (e.results[i].isFinal) final += transcript;
       else interino += transcript;
     }
-    if (interino) transcripcion.innerHTML = '<span>Transcribiendo…</span> ' + escaparHTML(interino);
+    if (interino) transcripcion.innerHTML = '<span>Escuchando…</span> ' + escaparHTML(interino);
     if (final) {
       ultimoTranscritoFinal = final;
-      transcripcion.innerHTML = '<span>Transcribió</span> ' + escaparHTML(final);
+      transcripcion.innerHTML = '<span>Transcripción final</span> ' + escaparHTML(final);
     }
   };
 
@@ -1241,7 +1240,7 @@ async function respuestaIAReal(mensaje, historial) {
 Usa 'señor' solo de vez en cuando (máximo una vez por respuesta, a menudo cero).
 Responde siempre en 1 a 3 oraciones, sin listas, sin markdown, sin emojis, sin URLs, sin rutas, sin comandos y sin código.
 Los números, horas y símbolos díselos como se los diría de voz. Sé cortés, breve y directo.
-No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elige lo razonable y dilo qué elegiste.`;
+No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no, elija lo razonable y hágalo.`;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
