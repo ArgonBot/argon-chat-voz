@@ -4,7 +4,7 @@
  * Prueba las funciones REALES de producción desde funciones-puras.js
  */
 
-import { escaparHTML, numeroPalabras, fechaHablada, horaHablada, RESPUESTAS_ARGON, respuestaSimulada } from './funciones-puras.js';
+const { escaparHTML, numeroPalabras, fechaHablada, horaHablada, RESPUESTAS_ARGON, respuestaSimulada } = require('./funciones-puras.js');
 
 // --- Test runner simple ---
 

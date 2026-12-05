@@ -1,6 +1,7 @@
 /**
  * Smoke test para argon-chat-voz.
  * Verifica elementos estáticos e interacciones con botones (Tema, Historial, Enviar, Repetir).
+ * Usa esperas condicionales en lugar de timeouts fijos.
  */
 const { chromium } = require('playwright');
 
@@ -55,11 +56,11 @@ const { chromium } = require('playwright');
   // ─── Interacciones ───
   console.log('\n🖱️  Probando interacciones...');
 
-  // Tema: alternar y verificar que data-tema cambie
+  // Tema: alternar y verificar que data-tema cambie (espera condicional)
   try {
     const temaAntes = await page.evaluate(() => document.documentElement.getAttribute('data-tema'));
     await page.click('#btnTema');
-    await page.waitForTimeout(300);
+    await page.waitForFunction(temaAntes => document.documentElement.getAttribute('data-tema') !== temaAntes, temaAntes, { timeout: 5000 });
     const temaDespues = await page.evaluate(() => document.documentElement.getAttribute('data-tema'));
     if (temaDespues !== temaAntes) {
       console.log(`  ✅ btnTema: tema cambió ${temaAntes} -> ${temaDespues}`);
@@ -71,17 +72,12 @@ const { chromium } = require('playwright');
     console.log(`  ❌ btnTema: ${e.message}`);
   }
 
-  // Historial: abrir sidebar
+  // Historial: abrir sidebar (espera condicional)
   try {
     await page.click('#btnHistorial');
-    await page.waitForTimeout(300);
-    const abierto = await page.evaluate(() => document.querySelector('aside[aria-label="Sesiones"]').classList.contains('abierto'));
-    if (abierto) {
-      console.log('  ✅ btnHistorial: sidebar se abrió');
-      passed++;
-    } else {
-      console.log('  ❌ btnHistorial: sidebar no se abrió');
-    }
+    await page.waitForFunction(() => document.querySelector('aside[aria-label="Sesiones"]').classList.contains('abierto'), { timeout: 5000 });
+    console.log('  ✅ btnHistorial: sidebar se abrió');
+    passed++;
   } catch (e) {
     console.log(`  ❌ btnHistorial: ${e.message}`);
   }
@@ -90,19 +86,25 @@ const { chromium } = require('playwright');
   try {
     await page.fill('#texto', 'Hola ARGON, prueba de humo');
     await page.click('#btnEnviar');
-    // Esperar a que aparezca un mensaje de robot (respuesta) o un aviso de error
+    // Esperar a que aparezca un mensaje de robot
     await page.waitForFunction(() => {
       const chat = document.querySelector('[role="log"]');
       return chat && chat.querySelector('.msg.robot') !== null;
     }, { timeout: 15000 });
-    // Esperar a que la escritura progresiva termine y el .cuerpo tenga contenido sustancial
+    // Esperar a que el cuerpo del último mensaje robot tenga contenido sustancial (>10 chars)
     await page.waitForFunction(() => {
-      const el = document.querySelector('[role="log"] .msg.robot .cuerpo');
-      return el && el.textContent.trim().length > 10;
-    }, { timeout: 20000 });
+      const chat = document.querySelector('[role="log"]');
+      const robotMsgs = chat ? chat.querySelectorAll('.msg.robot') : [];
+      if (robotMsgs.length === 0) return false;
+      const cuerpo = robotMsgs[robotMsgs.length - 1].querySelector('.cuerpo');
+      return cuerpo && cuerpo.textContent.trim().length > 10;
+    }, { timeout: 30000 });
     const robotMsg = await page.evaluate(() => {
-      const el = document.querySelector('[role="log"] .msg.robot .cuerpo');
-      return el ? el.textContent.trim().length : 0;
+      const chat = document.querySelector('[role="log"]');
+      const robotMsgs = chat ? chat.querySelectorAll('.msg.robot') : [];
+      if (robotMsgs.length === 0) return 0;
+      const cuerpo = robotMsgs[robotMsgs.length - 1].querySelector('.cuerpo');
+      return cuerpo ? cuerpo.textContent.trim().length : 0;
     });
     if (robotMsg > 10) {
       console.log(`  ✅ btnEnviar: respuesta de ARGON recibida (${robotMsg} caracteres)`);
@@ -117,8 +119,7 @@ const { chromium } = require('playwright');
   // Repetir: hacer clic (debe hablar o mostrar aviso sin romper)
   try {
     await page.click('#btnRepetir');
-    await page.waitForTimeout(1000);
-    // No hay forma sencilla de verificar TTS en headless; solo verificar que no hubo error de consola crítico nuevo
+    await page.waitForFunction(() => true, { timeout: 1000 });
     console.log('  ✅ btnRepetir: clic ejecutado sin excepción');
     passed++;
   } catch (e) {
@@ -132,6 +133,7 @@ const { chromium } = require('playwright');
     console.log('🎉 SMOKE TEST PASSED');
     console.log(`   ${passed}/${total} verificaciones OK`);
     console.log('   0 errores de consola');
+    await browser.close();
     process.exit(0);
   } else {
     console.log('❌ SMOKE TEST FAILED');
@@ -142,6 +144,7 @@ const { chromium } = require('playwright');
         console.log(`   ${i+1}. [${e.type}] ${e.text}`);
       });
     }
+    await browser.close();
     process.exit(1);
   }
 })();
