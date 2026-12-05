@@ -357,7 +357,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 <body>
   <div id="aviso" role="alert"></div>
 
-<header>
+<header role="banner">
   <div class="header-left">
     <div class="logo" aria-hidden="true">A</div>
     <div>
@@ -373,7 +373,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 <div class="overlay" id="overlay"></div>
 
 <div class="contenedor">
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar" id="sidebar" role="complementary" aria-label="Sesiones">
     <div class="sidebar-header">
       <h2>Sesiones</h2>
       <button class="btn-nueva-sesion" id="btnNuevaSesion" title="Nueva sesión" aria-label="Nueva sesión" type="button">✓</button>
@@ -383,7 +383,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
     </div>
   </aside>
 
-  <section class="chat-area" id="chatArea">
+  <main class="chat-area" id="chatArea">
     <div class="chat-header">
       <h3 id="tituloSesion">Nueva sesión</h3>
       <div class="estado" id="estado" aria-live="polite">Inactivo</div>
@@ -392,10 +392,10 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
       <div class="msg sistema" id="mensajeBienvenida" aria-live="polite"></div>
     </div>
     <div class="transcripcion" id="transcripcion" role="status" aria-live="polite"></div>
-  </section>
+  </main>
 </div>
 
-<footer>
+<footer role="contentinfo">
   <div class="entrada">
     <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz" type="button">🎙️</button>
     <textarea id="texto" placeholder="Escriba su mensaje..." aria-label="Mensaje para ARGON" rows="1" autocomplete="off" spellcheck="false"></textarea>
@@ -1082,10 +1082,6 @@ function configurarVozTTS() {
   // Detener el polling después de 5 s: a esa altura ya deberían haber llegado las voces
   setTimeout(() => {
     clearInterval(intervalo);
-    if (!configuracion.voz && !avisoVocesMostrado) {
-      avisoVocesMostrado = true;
-      mostrarAviso('No hay voces en español disponibles en este navegador. Las respuestas se leerán con la voz por defecto del sistema.');
-    }
   }, 5000);
   if (window.speechSynthesis.onvoiceschanged !== undefined) {
     const previo = window.speechSynthesis.onvoiceschanged;
