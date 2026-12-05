@@ -292,6 +292,9 @@ button.btn-icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; dis
 .btn-enviar { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 0 20px; }
 .btn-enviar:hover:not(:disabled) { background: #334155; border-color: var(--text-muted); }
 .btn-enviar:disabled { opacity: 0.5; }
+.btn-limpiar { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 0 16px; }
+.btn-limpiar:hover:not(:disabled) { background: #334155; border-color: var(--text-muted); }
+.btn-limpiar:disabled { opacity: 0.5; }
 
 .controles-tts {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -402,8 +405,8 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
   <div class="entrada">
     <button class="btn-icon btn-hablar" id="btnHablar" title="Hablar" aria-label="Activar reconocimiento de voz" type="button">🎙️</button>
     <textarea id="texto" placeholder="Escriba su mensaje..." aria-label="Mensaje para ARGON" rows="1" autocomplete="off" spellcheck="false"></textarea>
-    <button id="btnEnviar" title="Enviar mensaje" aria-label="Enviar mensaje" type="button">Enviar</button>
-    <button id="btnLimpiarChat" title="Limpiar chat" aria-label="Limpiar chat de la sesión actual" type="button">Limpiar chat</button>
+    <button id="btnEnviar" class="btn-enviar" title="Enviar mensaje" aria-label="Enviar mensaje" type="button">Enviar</button>
+    <button id="btnLimpiarChat" class="btn-limpiar" title="Limpiar chat" aria-label="Limpiar chat de la sesión actual" type="button">Limpiar chat</button>
   </div>
   <div class="controles-tts">
     <div class="switch">
@@ -413,9 +416,9 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
     <label for="switchAutoplay" class="switch-label">Reproducir respuestas automáticamente</label>
     <button id="btnRepetir" class="btn-icon" title="Repetir última respuesta" aria-label="Repetir última respuesta de ARGON" type="button">🔁</button>
     <label for="rangeVelocidad" class="label-range">Velocidad</label>
-    <input type="range" id="rangeVelocidad" min="0.5" max="2.0" step="0.1" value="1.0" aria-valuenow="1.0" aria-valuemin="0.5" aria-valuemax="2.0">
+    <input type="range" id="rangeVelocidad" min="0.5" max="2.0" step="0.1" value="1.0" aria-valuenow="1.0" aria-valuemin="0.5" aria-valuemax="2.0" aria-valuetext="Velocidad 1.0x">
     <label for="rangeVolumen" class="label-range">Volumen</label>
-    <input type="range" id="rangeVolumen" min="0" max="1" step="0.05" value="1" aria-valuenow="1" aria-valuemin="0" aria-valuemax="1">
+    <input type="range" id="rangeVolumen" min="0" max="1" step="0.05" value="1" aria-valuenow="1" aria-valuemin="0" aria-valuemax="1" aria-valuetext="Volumen 100%">
     <label for="selectVoz" class="label-range">Voz</label>
     <select id="selectVoz" aria-label="Voz de síntesis de voz"></select>
   </div>
@@ -607,7 +610,7 @@ function configurarEventos() {
   rangeVelocidad.addEventListener('input', () => {
     configuracion.velocidad = parseFloat(rangeVelocidad.value);
     rangeVelocidad.setAttribute('aria-valuenow', rangeVelocidad.value);
-    rangeVelocidad.setAttribute('aria-valuetext', 'Velocidad ' + configuracion.velocidad + 'x');
+    rangeVelocidad.setAttribute('aria-valuetext', 'Velocidad ' + configuracion.velocidad.toFixed(1) + 'x');
     try { localStorage.setItem(KEY_TTS_RATE, configuracion.velocidad); } catch (e) { /* sin almacenamiento */ }
   });
   rangeVolumen.addEventListener('input', () => {
@@ -626,7 +629,7 @@ function configurarEventos() {
   switchAutoplay.setAttribute('aria-checked', configuracion.autoplay);
   rangeVelocidad.value = configuracion.velocidad;
   rangeVelocidad.setAttribute('aria-valuenow', configuracion.velocidad);
-  rangeVelocidad.setAttribute('aria-valuetext', 'Velocidad ' + configuracion.velocidad + 'x');
+  rangeVelocidad.setAttribute('aria-valuetext', 'Velocidad ' + configuracion.velocidad.toFixed(1) + 'x');
   rangeVolumen.value = configuracion.volumen;
   rangeVolumen.setAttribute('aria-valuenow', configuracion.volumen);
   rangeVolumen.setAttribute('aria-valuetext', 'Volumen ' + Math.round(configuracion.volumen * 100) + '%');
