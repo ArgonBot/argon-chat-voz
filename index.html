@@ -18,6 +18,7 @@
   --accent: #6366f1;
   --accent-hover: #4f46e5;
   --accent-soft: rgba(99, 102, 241, 0.12);
+  --texto-sobre-usuario: #ffffff;
   --user-bg: #4f46e5;
   --bot-bg: #1e293b;
   --bot-border: #334155;
@@ -38,7 +39,8 @@
     --text-muted: #64748b;
     --accent: #4338ca;
     --accent-hover: #3730a3;
-    --accent-soft: rgba(67, 56, 202, 0.10);
+  --accent-soft: rgba(67, 56, 202, 0.10);
+  --texto-sobre-usuario: #ffffff;
     --user-bg: #4338ca;
     --bot-bg: #ffffff;
     --bot-border: #e2e8f0;
@@ -77,6 +79,7 @@
   --accent: #6366f1;
   --accent-hover: #4f46e5;
   --accent-soft: rgba(99, 102, 241, 0.12);
+  --texto-sobre-usuario: #ffffff;
   --user-bg: #4f46e5;
   --bot-bg: #1e293b;
   --bot-border: #334155;
@@ -244,7 +247,7 @@ aside.sidebar {
 .remitente { font-size: 11px; font-weight: 700; opacity: 0.75; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
 .msg.usuario .remitente { color: rgba(255,255,255,0.8); }
 .msg.robot .remitente { color: var(--accent); }
-.msg.usuario .hora { font-size: 11px; color: #ffffff; margin-left: auto; }
+.msg.usuario .hora { font-size: 11px; color: var(--texto-sobre-usuario); margin-left: auto; }
 .msg.robot .hora { font-size: 11px; color: var(--text); margin-left: auto; }
 
 .transcripcion {

@@ -1,5 +1,6 @@
 /**
- * Smoke test para argon-chat-voz - versión con más detalles de error
+ * Smoke test para argon-chat-voz.
+ * Verifica elementos estáticos e interacciones con botones (Tema, Historial, Enviar, Repetir).
  */
 const { chromium } = require('playwright');
 
@@ -23,7 +24,7 @@ const { chromium } = require('playwright');
   console.log(`🔍 Cargando ${url}...`);
   await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
 
-  // Verificar elementos principales
+  // ─── Elementos estáticos ───
   const checks = [
     { name: 'header[role="banner"]', selector: 'header[role="banner"]' },
     { name: 'aside[role="complementary"][aria-label="Sesiones"]', selector: 'aside[role="complementary"][aria-label="Sesiones"]' },
@@ -39,7 +40,7 @@ const { chromium } = require('playwright');
     { name: 'estado (aria-live)', selector: '#estado' },
   ];
 
-  console.log('\n📋 Verificando elementos...');
+  console.log('\n📋 Verificando elementos estáticos...');
   let passed = 0;
   for (const c of checks) {
     const el = await page.$(c.selector);
@@ -51,22 +52,89 @@ const { chromium } = require('playwright');
     }
   }
 
-  // Resumen
+  // ─── Interacciones ───
+  console.log('\n🖱️  Probando interacciones...');
+
+  // Tema: alternar y verificar que data-tema cambie
+  try {
+    const temaAntes = await page.evaluate(() => document.documentElement.getAttribute('data-tema'));
+    await page.click('#btnTema');
+    await page.waitForTimeout(300);
+    const temaDespues = await page.evaluate(() => document.documentElement.getAttribute('data-tema'));
+    if (temaDespues !== temaAntes) {
+      console.log(`  ✅ btnTema: tema cambió ${temaAntes} -> ${temaDespues}`);
+      passed++;
+    } else {
+      console.log(`  ❌ btnTema: tema no cambió (sigue ${temaDespues})`);
+    }
+  } catch (e) {
+    console.log(`  ❌ btnTema: ${e.message}`);
+  }
+
+  // Historial: abrir sidebar
+  try {
+    await page.click('#btnHistorial');
+    await page.waitForTimeout(300);
+    const abierto = await page.evaluate(() => document.querySelector('aside[aria-label="Sesiones"]').classList.contains('abierto'));
+    if (abierto) {
+      console.log('  ✅ btnHistorial: sidebar se abrió');
+      passed++;
+    } else {
+      console.log('  ❌ btnHistorial: sidebar no se abrió');
+    }
+  } catch (e) {
+    console.log(`  ❌ btnHistorial: ${e.message}`);
+  }
+
+  // Enviar: escribir mensaje y verificar respuesta de ARGON
+  try {
+    await page.fill('#texto', 'Hola ARGON, prueba de humo');
+    await page.click('#btnEnviar');
+    // Esperar a que aparezca un mensaje de robot (respuesta) o un aviso de error
+    await page.waitForFunction(() => {
+      const chat = document.querySelector('[role="log"]');
+      return chat && chat.querySelector('.msg.robot') !== null;
+    }, { timeout: 15000 });
+    const robotMsg = await page.evaluate(() => {
+      const el = document.querySelector('[role="log"] .msg.robot .cuerpo');
+      return el ? el.textContent.trim().length : 0;
+    });
+    if (robotMsg > 0) {
+      console.log(`  ✅ btnEnviar: respuesta de ARGON recibida (${robotMsg} caracteres)`);
+      passed++;
+    } else {
+      console.log('  ❌ btnEnviar: no se recibió respuesta de ARGON');
+    }
+  } catch (e) {
+    console.log(`  ❌ btnEnviar: ${e.message}`);
+  }
+
+  // Repetir: hacer clic (debe hablar o mostrar aviso sin romper)
+  try {
+    await page.click('#btnRepetir');
+    await page.waitForTimeout(1000);
+    // No hay forma sencilla de verificar TTS en headless; solo verificar que no hubo error de consola crítico nuevo
+    console.log('  ✅ btnRepetir: clic ejecutado sin excepción');
+    passed++;
+  } catch (e) {
+    console.log(`  ❌ btnRepetir: ${e.message}`);
+  }
+
+  // ─── Resumen ───
   console.log('\n' + '='.repeat(50));
-  if (errors.length === 0 && passed === checks.length) {
+  const total = checks.length + 4; // 12 estáticos + 4 interacciones
+  if (errors.length === 0 && passed === total) {
     console.log('🎉 SMOKE TEST PASSED');
-    console.log(`   ${passed}/${checks.length} elementos encontrados`);
+    console.log(`   ${passed}/${total} verificaciones OK`);
     console.log('   0 errores de consola');
     process.exit(0);
   } else {
     console.log('❌ SMOKE TEST FAILED');
-    console.log(`   ${passed}/${checks.length} elementos encontrados`);
+    console.log(`   ${passed}/${total} verificaciones OK`);
     if (errors.length) {
-      console.log(`   ${errors.length} error(es):`);
+      console.log(`   ${errors.length} error(es) de consola:`);
       errors.forEach((e, i) => {
         console.log(`   ${i+1}. [${e.type}] ${e.text}`);
-        if (e.location) console.log(`      en ${e.location.url}:${e.location.lineNumber}:${e.location.columnNumber}`);
-        if (e.stack) console.log(`      Stack: ${e.stack.split('\n').slice(0,3).join('\n      ')}`);
       });
     }
     process.exit(1);
