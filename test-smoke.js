@@ -95,15 +95,20 @@ const { chromium } = require('playwright');
       const chat = document.querySelector('[role="log"]');
       return chat && chat.querySelector('.msg.robot') !== null;
     }, { timeout: 15000 });
+    // Esperar a que la escritura progresiva termine y el .cuerpo tenga contenido sustancial
+    await page.waitForFunction(() => {
+      const el = document.querySelector('[role="log"] .msg.robot .cuerpo');
+      return el && el.textContent.trim().length > 10;
+    }, { timeout: 20000 });
     const robotMsg = await page.evaluate(() => {
       const el = document.querySelector('[role="log"] .msg.robot .cuerpo');
       return el ? el.textContent.trim().length : 0;
     });
-    if (robotMsg > 0) {
+    if (robotMsg > 10) {
       console.log(`  ✅ btnEnviar: respuesta de ARGON recibida (${robotMsg} caracteres)`);
       passed++;
     } else {
-      console.log('  ❌ btnEnviar: no se recibió respuesta de ARGON');
+      console.log(`  ❌ btnEnviar: respuesta demasiado corta (${robotMsg} caracteres)`);
     }
   } catch (e) {
     console.log(`  ❌ btnEnviar: ${e.message}`);
