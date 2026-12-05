@@ -533,13 +533,20 @@ function aplicarTema(tema) {
   try { localStorage.setItem(KEY_TEMA, tema); } catch (e) { /* sin almacenamiento */ }
   const hl = document.getElementById('highlightCss');
   if (hl) {
-    if (tema === 'claro') {
-      hl.href = 'https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github.min.css';
-      hl.integrity = 'sha384-eFTL69TLRZTkNfYZOLM+G04821K1qZao/4QLJbet1pP4tcF+fdXq/9CdqAbWRl/L';
-    } else {
-      hl.href = 'https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css';
-      hl.integrity = 'sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH';
-    }
+    const nuevoHref = tema === 'claro'
+      ? 'https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github.min.css'
+      : 'https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css';
+    const nuevaIntegridad = tema === 'claro'
+      ? 'sha384-eFTL69TLRZTkNfYZOLM+G04821K1qZao/4QLJbet1pP4tcF+fdXq/9CdqAbWRl/L'
+      : 'sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH';
+    // Crear nuevo <link> con integridad correcta para que el navegador la valide al cargar
+    const nuevoLink = document.createElement('link');
+    nuevoLink.rel = 'stylesheet';
+    nuevoLink.id = 'highlightCss';
+    nuevoLink.href = nuevoHref;
+    nuevoLink.integrity = nuevaIntegridad;
+    nuevoLink.crossOrigin = 'anonymous';
+    hl.replaceWith(nuevoLink);
   }
 }
 
