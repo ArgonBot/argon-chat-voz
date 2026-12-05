@@ -218,6 +218,7 @@ aside.sidebar {
 @keyframes entrada { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .msg.usuario { align-self: flex-end; background: var(--user-bg); color: #fff; border-bottom-right-radius: 4px; }
 .msg.robot { align-self: flex-start; background: var(--bot-bg); color: var(--text); border: 1px solid var(--bot-border); border-bottom-left-radius: 4px; }
+.msg.robot.error { border-color: var(--danger); background: color-mix(in srgb, var(--bot-bg) 85%, var(--danger) 15%); }
 .msg.robot code { background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; color: var(--text); }
 .msg.robot pre { margin: 8px 0 0; border-radius: 8px; overflow: auto; }
 .msg.robot pre code { display: block; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
@@ -395,7 +396,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
       <div class="estado" id="estado" aria-live="polite">Inactivo</div>
     </div>
     <div class="chat-contenedor" id="chat" role="log" aria-label="Conversación" aria-live="polite">
-      <div class="msg sistema" id="mensajeBienvenida" aria-live="polite"></div>
+      <div class="msg sistema" id="mensajeBienvenida"></div>
     </div>
     <div class="transcripcion" id="transcripcion" role="status" aria-live="polite"></div>
   </main>
@@ -872,15 +873,15 @@ function agregarMensajeUsuario(textoMsg, guardar = true, hora = null, scroll = t
   return div;
 }
 
-function agregarMensajeRobot(textoPlano, guardar = true, hora = null, scroll = true) {
+function agregarMensajeRobot(textoPlano, guardar = true, hora = null, scroll = true, esError = false) {
   const div = document.createElement('div');
   // Se encarga de formatear, resaltar código, guardar, hacer scroll y (si corresponde) hablar o poner inactivo
-  return aplicarRespuestaRobot(div, textoPlano, { hora, scroll, guardar });
+  return aplicarRespuestaRobot(div, textoPlano, { hora, scroll, guardar, esError });
 }
 
-function aplicarRespuestaRobot(div, textoPlano, { hora = null, scroll = true, guardar = true, hablar = false } = {}) {
+function aplicarRespuestaRobot(div, textoPlano, { hora = null, scroll = true, guardar = true, hablar = false, esError = false } = {}) {
   div.innerHTML = '<div class="remitente"><span class="avatar">A</span><span>ARGON</span><span class="hora">' + escaparHTML(hora || nuevaHora()) + '</span></div>' + formatearRobot(textoPlano);
-  div.className = 'msg robot';
+  div.className = 'msg robot' + (esError ? ' error' : '');
   resaltarCodigo(div);
   ocultarBienvenida();
   ultimaRespuestaRobot = textoPlano;
@@ -962,7 +963,7 @@ function iniciarReconocimientoConIdioma(lang) {
 
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
   reconocimiento = new Rec();
-  reconocimiento.lang = lang;
+  if (lang) reconocimiento.lang = lang;
   reconocimiento.interimResults = true;
   reconocimiento.maxAlternatives = 1;
   escuchando = true;
@@ -1008,9 +1009,13 @@ function iniciarReconocimientoConIdioma(lang) {
     reconocimiento = null;
     setEstado('inactivo');
 
-    // Fallback de idioma: es-AR -> es-ES solo si el idioma no es soportado
+    // Fallback de idioma: es-AR -> es-ES -> sin lang (default del navegador)
     if (lang === 'es-AR' && e.error === 'language-not-supported') {
       setTimeout(() => iniciarReconocimientoConIdioma('es-ES'), 100);
+      return;
+    }
+    if (lang === 'es-ES' && e.error === 'language-not-supported') {
+      setTimeout(() => iniciarReconocimientoConIdioma(undefined), 100);
       return;
     }
 
@@ -1024,6 +1029,8 @@ function iniciarReconocimientoConIdioma(lang) {
       case 'not-allowed': msg = 'Permiso del micrófono denegado.'; break;
     }
     setTimeout(() => mostrarAviso(msg), 50);
+    // Recuperar transcripción pendiente para no perder lo que el usuario dijo antes del error
+    recuperarTranscripcionPendiente();
   };
 
   try { reconocimiento.start(); } catch (e) {
@@ -1499,14 +1506,14 @@ async function enviarMensaje(contenido) {
         }
       });
     });
-  } catch (e) {
-    burbujaEscribiendo.remove();
-    // Mostrar el error sin contaminar ultimaRespuestaRobot ni el historial de la sesión,
-    // para que "Repetir última respuesta" no reproduzca un mensaje de error.
-    const prevUltimaRespuesta = ultimaRespuestaRobot;
-    agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.', false);
-    ultimaRespuestaRobot = prevUltimaRespuesta;
-    setEstado('inactivo');
+   } catch (e) {
+     burbujaEscribiendo.remove();
+     // Mostrar el error sin contaminar ultimaRespuestaRobot ni el historial de la sesión,
+     // para que "Repetir última respuesta" no reproduzca un mensaje de error.
+     const prevUltimaRespuesta = ultimaRespuestaRobot;
+     agregarMensajeRobot('Disculpe, no pude procesar su solicitud. Intente de nuevo.', false, true);
+     ultimaRespuestaRobot = prevUltimaRespuesta;
+     setEstado('inactivo');
   } finally {
     enviando = false;
   }
