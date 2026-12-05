@@ -130,7 +130,7 @@ header {
   align-items: center; justify-content: center; font-size: 17px;
   transition: background var(--transicion), border-color var(--transicion);
 }
-.btn-icon:hover { background: #334155; border-color: var(--text-muted); }
+.btn-icon:hover { background: var(--surface-3); border-color: var(--text-muted); }
 .btn-toggle-tema { margin-left: 6px; }
 
 /* ---------- Estado ---------- */
@@ -173,7 +173,7 @@ aside.sidebar {
   background: var(--surface-2); color: var(--text); cursor: pointer; display: inline-flex;
   align-items: center; justify-content: center; font-size: 15px;
 }
-.btn-nueva-sesion:hover { background: #334155; }
+.btn-nueva-sesion:hover { background: var(--surface-3); }
 .lista-sesiones { flex: 1; overflow-y: auto; padding: 8px; }
 .sesion-item { display: flex; align-items: center; gap: 6px; }
 .sesion {
@@ -516,6 +516,13 @@ let temporizadorAviso = null;
 // ---------- Inicialización ----------
 function inicializar() {
   aplicarTema(configuracion.tema);
+  // aria-label inicial del selector de voz basado en la voz guardada (accesibilidad)
+  try {
+    const selectVozEl = document.getElementById('selectVoz');
+    if (selectVozEl && configuracion.voz) {
+      selectVozEl.setAttribute('aria-label', configuracion.voz.name + ' (' + configuracion.voz.lang + ')');
+    }
+  } catch (e) { /* sin almacenamiento */ }
   cargarSesiones();
   configurarEventos();
   configurarVozTTS();
