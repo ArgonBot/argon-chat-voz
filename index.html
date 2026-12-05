@@ -883,7 +883,7 @@ function aplicarRespuestaRobot(div, textoPlano, { hora = null, scroll = true, gu
       setEstado('inactivo');
     }
   }
-  return div;
+
 }
 
 function nuevaHora() {
@@ -1264,44 +1264,41 @@ function horaHablada() {
   return numeros[hHablada] + ' ' + minTexto + ' ' + periodo;
 }
 
+// Convierte un número en palabras en español (hasta 999 999, suficiente para años y fechas).
+// Usa formas compuestas correctas: 21–29 → veintiuno… veintinueve; 100 → cien; años ≥2000 sin "y".
+function numeroPalabras(n) {
+  const basicos = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve', 'treinta', 'treinta y uno'];
+  if (n <= 31) return basicos[n];
+  if (n < 100) {
+    const d = Math.floor(n / 10);
+    const u = n % 10;
+    const decenas = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+    if (d === 2 && u > 0) return ['veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'][u - 1];
+    return u === 0 ? decenas[d] : decenas[d] + ' y ' + basicos[u];
+  }
+  if (n < 1000) {
+    const c = Math.floor(n / 100);
+    const r = n % 100;
+    const centenas = ['', 'cien', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+    if (c === 1) return r === 0 ? 'cien' : 'ciento ' + numeroPalabras(r);
+    const base = centenas[c];
+    return r === 0 ? base : base + ' ' + numeroPalabras(r);
+  }
+  if (n < 2000) {
+    const r = n % 1000;
+    return r === 0 ? 'mil' : 'mil ' + numeroPalabras(r);
+  }
+  const m = Math.floor(n / 1000);
+  const r = n % 1000;
+  const miles = m === 1 ? 'mil' : numeroPalabras(m) + ' mil';
+  if (r === 0) return miles;
+  return miles + ' ' + numeroPalabras(r);
+}
+
 function fechaHablada() {
   const ahora = new Date();
   const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  // números 0-30 para días del mes (1-31) y horas/minutos
-  const basicos = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve', 'treinta', 'treinta y uno'];
-
-  // convierte cualquier número en palabras en español (hasta 999999, suficiente para años)
-  const numeroPalabras = (n) => {
-    if (n <= 31) return basicos[n];
-    if (n < 100) {
-      const d = Math.floor(n / 10);
-      const u = n % 10;
-      const decenas = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
-      if (d === 2 && u > 0) return ['veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'][u - 1];
-      return u === 0 ? decenas[d] : decenas[d] + ' y ' + basicos[u];
-    }
-    if (n < 1000) {
-      const c = Math.floor(n / 100);
-      const r = n % 100;
-      const centenas = ['', 'cien', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
-      if (c === 1) return r === 0 ? 'cien' : 'ciento ' + numeroPalabras(r);
-      const base = centenas[c];
-      return r === 0 ? base : base + ' ' + numeroPalabras(r);
-    }
-    if (n < 2000) {
-      const r = n % 1000;
-      return r === 0 ? 'mil' : 'mil ' + numeroPalabras(r);
-    }
-    // 2000-999999 (años y números grandes)
-    const m = Math.floor(n / 1000);
-    const r = n % 1000;
-    const miles = m === 1 ? 'mil' : numeroPalabras(m) + ' mil';
-    if (r === 0) return miles;
-    // para años: "dos mil veintiséis" (sin "y" antes de decenas/unidades)
-    return miles + ' ' + numeroPalabras(r);
-  };
-
   const dia = dias[ahora.getDay()];
   const num = ahora.getDate();
   const mes = meses[ahora.getMonth()];
@@ -1343,6 +1340,8 @@ function respuestaSimulada(mensaje, historial) {
 // Para activar: descomentar la llamada en obtenerRespuesta(), poner su API key y
 // asegurar que el servidor permita fetch a api.openai.com (CORS desde el navegador).
 // Si usa Anthropic, reemplace el cuerpo de respuestaIAReal por el endpoint de Anthropic.
+// NOTA: API_KEY = '' es un placeholder intencional de la demo; NO hay clave real en el código.
+// En producción use variable de entorno o proxy de servidor para inyectar la clave.
 async function respuestaIAReal(mensaje, historial) {
   // No almacenar claves de API en el frontend. Configure la clave mediante
   // variable de entorno o proxy del servidor antes de activar esta ruta.
@@ -1531,8 +1530,7 @@ function escribirProgreso(elemento, textoCompleto, velocidadMs, onComplete) {
       if (onComplete) onComplete();
       return;
     }
-    // Escribir carácter tal cual; el markdown se renderiza al terminar en aplicarRespuestaRobot
-    // (escapar durante la animación mostraba backslashes visibles al usuario).
+    // Escribe crudo; el markdown se renderiza al terminar en aplicarRespuestaRobot.
     const char = textoCompleto[i];
     elemento.insertBefore(document.createTextNode(char), cursor);
     i++;
