@@ -603,10 +603,15 @@ function configurarEventos() {
       enviarMensaje(texto.value);
     }
   });
+  let temporizadorBorrador = null;
   texto.addEventListener('input', () => {
     autoExpandeTextarea();
     actualizarEstadoEnviar();
-    try { localStorage.setItem(KEY_BORRADOR, texto.value); } catch (e) { /* sin almacenamiento */ }
+    // Guardar borrador con debounce para no escribir en localStorage en cada tecla
+    clearTimeout(temporizadorBorrador);
+    temporizadorBorrador = setTimeout(() => {
+      try { localStorage.setItem(KEY_BORRADOR, texto.value); } catch (e) { /* sin almacenamiento */ }
+    }, 300);
   });
 
   // Hablar
