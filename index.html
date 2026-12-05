@@ -688,7 +688,6 @@ function renderListaSesiones() {
     const div = document.createElement('div');
     div.className = 'sesion' + (s.id === sesionActivaId ? ' activa' : '');
     div.setAttribute('tabindex', '0');
-    div.setAttribute('role', 'button');
     div.setAttribute('aria-label', 'Seleccionar sesión ' + escaparHTML(s.nombre));
     div.innerHTML = '<div class="punto"></div><span>' + escaparHTML(s.nombre) + '</span>' +
       '<span class="sesion-btn-eliminar" role="button" tabindex="0" title="Eliminar sesión" aria-label="Eliminar sesión ' + escaparHTML(s.nombre) + '">×</span>';
@@ -1272,7 +1271,7 @@ function fechaHablada() {
     const r = n % 1000;
     const parteMiles = m === 1 ? 'mil' : numeroPalabras(m) + ' mil';
     if (r === 0) return parteMiles;
-    const parteResto = r < 100 ? ' ' + numeroPalabras(r) : ' ' + numeroPalabras(r);
+    const parteResto = ' ' + numeroPalabras(r);
     return parteMiles + parteResto;
   };
 
@@ -1405,10 +1404,10 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
 async function obtenerRespuesta(mensaje, historial) {
   // Demo: simulador coherente (funciona sin API key).
   // Para usar la API real, reemplace esta línea:
-  //   return respuestaSimulada(mensaje);
+  //   return respuestaSimulada(mensaje, historial);
   // por:
   //   return await respuestaIAReal(mensaje, historial);
-  return respuestaSimulada(mensaje);
+  return respuestaSimulada(mensaje, historial);
 }
 
 // ---------- Envío de mensaje ----------

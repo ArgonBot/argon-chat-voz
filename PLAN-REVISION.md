@@ -102,6 +102,10 @@ Un solo archivo `index.html` (vanilla HTML/CSS/JS), demo sin API externa (simula
 - Sin `console.log`, `debugger`, `alert` ni `TODO` en el código.
 - Página servida localmente: HTTP 200, 67 KB, carga correcta.
 - Todos los criterios de los 9 bloques (voz, envío, TTS, historial, tema, accesibilidad, responsive, rendimiento, publicación) verificados estáticamente contra el código fuente: cada uno está implementado.
-- Defectos encontrados: ninguno. No se requirió corrección de código.
+- Defectos encontrados y corregidos (rondas 32-35):
+  * Ronda 32: type="button" en btnTema/btnHistorial/btnNuevaSesion; quitado role="button" del div .sesion (botón eliminar anidado); logo con aria-hidden="true".
+  * Ronda 33: modal #modalConfirmar movido ANTES del script grande (arregla TypeError que bloqueaba inicializar()); --surface-3 definido en todos los temas; role="button" restaurado en .sesion y botón eliminar como span role=button.
+  * Ronda 34: la transcripción por voz queda en el textarea para que el usuario la lea y edite antes de enviar (no se envía automáticamente). type="button" en btnRepetir.
+  * Ronda 35: pusheado commit final a GitHub; quitado role="button" del div .sesion (anidación inválida con span eliminar); respuestaSimulada recibe el historial para activar contexto de memoria; eliminada redundancia en fechaHablada; PLAN-REVISION.md corregido para reflejar comportamiento real.
 - Nota: este entorno es un servidor headless (sin navegador, sin micrófono, sin síntesis de voz), por lo que las pruebas reales de reconocimiento de voz y TTS no se pudieron ejecutar aquí; se verificó exhaustivamente la lógica de cada flujo en el código. En un navegador real (Chrome/Edge/Safari) con micrófono, todos los flujos deberían funcionar tal como están implementados.
 
