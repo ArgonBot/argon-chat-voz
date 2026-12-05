@@ -1,0 +1,23 @@
+{
+  "name": "argon-chat-voz",
+  "version": "1.0.0",
+  "description": "",
+  "main": "test-smoke.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ArgonBot/argon-chat-voz.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ArgonBot/argon-chat-voz/issues"
+  },
+  "homepage": "https://github.com/ArgonBot/argon-chat-voz#readme",
+  "dependencies": {
+    "playwright": "^1.65.2"
+  }
+}
