@@ -1085,8 +1085,8 @@ function configurarVozTTS() {
         selectVoz.appendChild(opcion);
       });
       selectVoz.disabled = voces.length === 0;
-      // Actualizar aria-valuetext para accesibilidad: indica la voz actual
-      if (elegida) selectVoz.setAttribute('aria-valuetext', elegida.name + ' (' + elegida.lang + ')');
+      // Actualizar aria-label para accesibilidad: indica la voz actual
+      if (elegida) selectVoz.setAttribute('aria-label', elegida.name + ' (' + elegida.lang + ')');
     }
     // Persistir la voz elegida para no tener que volver a detectarla en cada recarga
     try { if (elegida) localStorage.setItem(KEY_TTS_VOZ, JSON.stringify({ name: elegida.name, lang: elegida.lang })); } catch (e) { /* sin almacenamiento */ }
@@ -1120,7 +1120,7 @@ function configurarVozTTS() {
         configuracion.voz = voz;
         try { localStorage.setItem(KEY_TTS_VOZ, JSON.stringify({ name: voz.name, lang: voz.lang })); } catch (e) { /* sin almacenamiento */ }
         mostrarAviso('Voz cambiada a ' + voz.name);
-        selectVoz.setAttribute('aria-valuetext', voz.name + ' (' + voz.lang + ')');
+        selectVoz.setAttribute('aria-label', voz.name + ' (' + voz.lang + ')');
       }
     });
   }
@@ -1428,11 +1428,15 @@ No prometas, hazlo. Si algo es ambiguo y equivocarse sale caro, pregunta; si no,
 }
 
 async function obtenerRespuesta(mensaje, historial) {
-  // Demo: simulador coherente (funciona sin API key).
-  // Para usar la API real, reemplace esta línea:
-  //   return respuestaSimulada(mensaje, historial);
-  // por:
-  //   return await respuestaIAReal(mensaje, historial);
+  // Demo: simulador coherente (funciona sin API key, sin proxy, sin autenticación).
+  // Para usar la API real (OpenAI/Anthropic), crea un proxy de servidor o usa una variable de entorno con la clave
+  // para evitar exponerla en el navegador. Ejemplo de proxy seguro:
+  //   return await fetch('https://tu-proxy.com/api/chat', {
+  //     method: 'POST',
+  //     headers: { 'Authorization': 'Bearer TU_API_KEY', 'Content-Type': 'application/json' },
+  //     body: JSON.stringify({ message: mensaje })
+  //   }).then(r => r.json());
+  // Nota: Nunca expongas tu clave API directamente en el cliente. Usa siempre un proxy.
   return respuestaSimulada(mensaje, historial);
 }
 
