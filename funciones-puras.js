@@ -2,8 +2,8 @@
 // funciones-puras.js — Funciones puras de argon-chat-voz
 //
 // Este archivo contiene las funciones puras del proyecto extraídas de
-// index.html para poder ser probadas directamente desde test-unit.js
-// sin necesidad de navegador ni DOM.
+// index.html (5 funciones + el objeto RESPUESTAS_ARGON) para poder
+// ser probadas directamente desde test-unit.js sin navegador ni DOM.
 // ============================================================================
 
 // --- escaparHTML: versión pura de string (sin dependencia de DOM) ---
@@ -99,7 +99,6 @@ const RESPUESTAS_ARGON = {
     'Todo en orden. Quedo atento a sus indicaciones.'
   ],
   hora: [
-    '{hora}',
     '{hora}'
   ],
   fecha: [

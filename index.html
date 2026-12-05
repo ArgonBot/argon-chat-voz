@@ -26,7 +26,8 @@
   --success: #22c55e;
   --surface-3: #1f2937;
   --radius: 12px;
-  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+--shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --code-bg: rgba(255, 255, 255, 0.10);
   --transicion: 0.2s ease;
 }
 @media (prefers-color-scheme: light) {
@@ -48,8 +49,8 @@
     --success: #15803d;
     --surface-3: #f1f5f9;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    --code-bg: rgba(0, 0, 0, 0.08);
   }
-}
 [data-tema="claro"] {
   --bg: #f8fafc;
   --surface: #ffffff;
@@ -66,8 +67,9 @@
     --danger: #dc2626;
     --success: #15803d;
     --surface-3: #f1f5f9;
-    --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-}
+--shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    --code-bg: rgba(0, 0, 0, 0.08);
+  }
 
 [data-tema="oscuro"] {
   --bg: #0b1120;
@@ -85,9 +87,10 @@
   --bot-border: #334155;
     --danger: #ef4444;
     --success: #22c55e;
-    --surface-3: #1f2937;
+--surface-3: #1f2937;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-}
+    --code-bg: rgba(255, 255, 255, 0.10);
+  }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { height: 100%; }
 body {
@@ -219,7 +222,7 @@ aside.sidebar {
 .msg.usuario { align-self: flex-end; background: var(--user-bg); color: #fff; border-bottom-right-radius: 4px; }
 .msg.robot { align-self: flex-start; background: var(--bot-bg); color: var(--text); border: 1px solid var(--bot-border); border-bottom-left-radius: 4px; }
 .msg.robot.error { border-color: var(--danger); background: color-mix(in srgb, var(--bot-bg) 85%, var(--danger) 15%); }
-.msg.robot code { background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; color: var(--text); }
+.msg.robot code { background: var(--code-bg); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; color: var(--text); }
 .msg.robot pre { margin: 8px 0 0; border-radius: 8px; overflow: auto; }
 .msg.robot pre code { display: block; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
 .msg.robot p { margin: 0; }
@@ -392,7 +395,7 @@ input[type=range] { width: 90px; accent-color: var(--accent); }
 
   <main class="chat-area" id="chatArea">
     <div class="chat-header">
-      <h3 id="tituloSesion">Nueva sesión</h3>
+      <h3 id="tituloSesion" aria-live="polite">Nueva sesión</h3>
       <div class="estado" id="estado" aria-live="polite">Inactivo</div>
     </div>
     <div class="chat-contenedor" id="chat" role="log" aria-label="Conversación" aria-live="polite">
@@ -1224,7 +1227,7 @@ function silenciarTTS() {
 // ---------- Simulador de ARGON (demo sin API) ----------
 // RESPUESTAS_ARGON y horaHablada importadas desde funciones-puras.js
 
-// Funciones puras importadas desde funciones-puras.js (numeroPalabras, fechaHablada, horaHablada, RESPUESTAS_ARGON, respuestaSimulada)
+// Funciones puras + objeto importados desde funciones-puras.js (escaparHTML, numeroPalabras, fechaHablada, horaHablada, RESPUESTAS_ARGON, respuestaSimulada)
 
 // ---------- API real (OpenAI) ----------
 // Para activar: descomentar la llamada en obtenerRespuesta(), poner su API key y
