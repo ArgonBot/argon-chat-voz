@@ -1085,6 +1085,8 @@ function configurarVozTTS() {
         selectVoz.appendChild(opcion);
       });
       selectVoz.disabled = voces.length === 0;
+      // Actualizar aria-valuetext para accesibilidad: indica la voz actual
+      if (elegida) selectVoz.setAttribute('aria-valuetext', elegida.name + ' (' + elegida.lang + ')');
     }
     // Persistir la voz elegida para no tener que volver a detectarla en cada recarga
     try { if (elegida) localStorage.setItem(KEY_TTS_VOZ, JSON.stringify({ name: elegida.name, lang: elegida.lang })); } catch (e) { /* sin almacenamiento */ }
@@ -1118,6 +1120,7 @@ function configurarVozTTS() {
         configuracion.voz = voz;
         try { localStorage.setItem(KEY_TTS_VOZ, JSON.stringify({ name: voz.name, lang: voz.lang })); } catch (e) { /* sin almacenamiento */ }
         mostrarAviso('Voz cambiada a ' + voz.name);
+        selectVoz.setAttribute('aria-valuetext', voz.name + ' (' + voz.lang + ')');
       }
     });
   }
@@ -1265,34 +1268,38 @@ function fechaHablada() {
   const ahora = new Date();
   const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  const numeros = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
-  const decenas = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
-  const unidades = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
-  const centenas = ['', 'cien', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+  // números 0-30 para días del mes (1-31) y horas/minutos
+  const basicos = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve', 'treinta', 'treinta y uno'];
 
+  // convierte cualquier número en palabras en español (hasta 999999, suficiente para años)
   const numeroPalabras = (n) => {
-    if (n < 20) return numeros[n];
+    if (n <= 31) return basicos[n];
     if (n < 100) {
       const d = Math.floor(n / 10);
       const u = n % 10;
-      return u === 0 ? decenas[d] : decenas[d] + ' y ' + unidades[u];
+      const decenas = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+      if (d === 2 && u > 0) return ['veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'][u - 1];
+      return u === 0 ? decenas[d] : decenas[d] + ' y ' + basicos[u];
     }
     if (n < 1000) {
       const c = Math.floor(n / 100);
       const r = n % 100;
-      const base = c === 1 ? 'ciento' : centenas[c];
+      const centenas = ['', 'cien', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+      if (c === 1) return r === 0 ? 'cien' : 'ciento ' + numeroPalabras(r);
+      const base = centenas[c];
       return r === 0 ? base : base + ' ' + numeroPalabras(r);
     }
     if (n < 2000) {
       const r = n % 1000;
       return r === 0 ? 'mil' : 'mil ' + numeroPalabras(r);
     }
+    // 2000-999999 (años y números grandes)
     const m = Math.floor(n / 1000);
     const r = n % 1000;
-    const parteMiles = m === 1 ? 'mil' : numeroPalabras(m) + ' mil';
-    if (r === 0) return parteMiles;
-    const parteResto = ' ' + numeroPalabras(r);
-    return parteMiles + parteResto;
+    const miles = m === 1 ? 'mil' : numeroPalabras(m) + ' mil';
+    if (r === 0) return miles;
+    // para años: "dos mil veintiséis" (sin "y" antes de decenas/unidades)
+    return miles + ' ' + numeroPalabras(r);
   };
 
   const dia = dias[ahora.getDay()];
@@ -1524,10 +1531,10 @@ function escribirProgreso(elemento, textoCompleto, velocidadMs, onComplete) {
       if (onComplete) onComplete();
       return;
     }
-    // Escapar símbolos markdown (* _ ` # > - + [ ] ! { } = ~ \) para que no se vean crudos mientras se escribe
+    // Escribir carácter tal cual; el markdown se renderiza al terminar en aplicarRespuestaRobot
+    // (escapar durante la animación mostraba backslashes visibles al usuario).
     const char = textoCompleto[i];
-    const charSeguro = '*_`#>-+[]!{}=~\\'.includes(char) ? '\\' + char : char;
-    elemento.insertBefore(document.createTextNode(charSeguro), cursor);
+    elemento.insertBefore(document.createTextNode(char), cursor);
     i++;
   }, velocidadMs);
 }
