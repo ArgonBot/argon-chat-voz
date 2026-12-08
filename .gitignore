@@ -1,5 +1,2 @@
-server.log
-*.log
 node_modules/
-package-lock.json
-test-results/.last-run.json
+.vercel/
