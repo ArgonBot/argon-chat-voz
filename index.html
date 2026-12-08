@@ -59,7 +59,7 @@ header{display:flex;align-items:center;gap:12px;padding:10px 18px;padding-top:ma
 .ibtn svg{width:19px;height:19px}
 .ibtn.activo{color:var(--oro);background:var(--oro-bg)}
 
-#mensajes{flex:1;overflow-y:auto;overflow-x:hidden;scroll-behavior:auto;padding:22px 18px 12px}
+#mensajes{flex:1;overflow-y:auto;overflow-anchor:none;overflow-x:hidden;scroll-behavior:auto;padding:22px 18px 12px}
 #lista{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 #mas{align-self:center;background:var(--panel);border:1px solid var(--borde);border-radius:99px;padding:6px 14px;color:var(--txt2);font-size:13px}
 .dia{align-self:center;font-size:12px;color:var(--muted);text-transform:capitalize;padding:2px 12px;border-radius:99px;background:var(--bg2);border:1px solid var(--borde)}
@@ -376,7 +376,7 @@ function cargarScript(url) {
 }
 async function copiar(t) { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch { toast('No se pudo copiar'); } }
 function cercaDelFinal() { return contMensajes.scrollHeight - contMensajes.scrollTop - contMensajes.clientHeight < 140; }
-function alFinal(forzar) { if (forzar || cercaDelFinal()) contMensajes.scrollTop = contMensajes.scrollHeight; }
+function alFinal(forzar) { if (forzar || cercaDelFinal()) { contMensajes.scrollTop = contMensajes.scrollHeight; if (forzar) pegado = true; } }
 
 async function api(ruta, op = {}) {
   const r = await fetch(API + ruta, {...op, headers: {...(op.headers || {}), Authorization: 'Bearer ' + E.clave}});
@@ -824,8 +824,14 @@ document.addEventListener('click', e => {
 
 // scroll
 // "Pegado al final": si el señor estaba abajo, se sigue abajo aunque un gráfico o widget crezca después.
-let pegado = true;
-contMensajes.addEventListener('scroll', () => { pegado = cercaDelFinal(); $('#abajo').classList.toggle('oculto', pegado); });
+// Solo deja de estar pegado si el señor se movió (rueda, dedo, teclado), no porque el contenido creció.
+let pegado = true, movio = 0;
+['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(t => contMensajes.addEventListener(t, () => { movio = Date.now(); }, {passive: true}));
+contMensajes.addEventListener('scroll', () => {
+  const cerca = cercaDelFinal();
+  if (cerca) pegado = true; else if (Date.now() - movio < 1500) pegado = false;
+  $('#abajo').classList.toggle('oculto', cerca);
+});
 new ResizeObserver(() => { if (pegado) contMensajes.scrollTop = contMensajes.scrollHeight; }).observe(lista);
 $('#abajo').onclick = () => contMensajes.scrollTo({top: contMensajes.scrollHeight, behavior: 'smooth'});
 $('#mas').onclick = async () => { E.limite += 120; await cargarHistorial('arriba'); };
